@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {validateRules} from './catalog-validation.js';
+const html=readFileSync(new URL('./public/editor/index.html',import.meta.url),'utf8');
+const combo=readFileSync(new URL('./public/editor/searchable-selects.js',import.meta.url),'utf8');
+assert.match(html, /Movimiento que se restringe/);
+assert.match(html, /\['last_used','Último usado'\]/);
+assert.match(html, /\['all','Todos'\]/);
+assert.match(html, /result\.moveScope/);
+assert.match(html, /a\.moveScope/);
+assert.match(combo,/\['event','conditionType','actionType'\]/);
+assert.match(combo,/s\.dataset\.conditionPart==='type'/);
+assert.match(combo,/\['type','timing'\]/);
+assert.match(combo, /root\.append\(input,menu\)/);
+assert.doesNotMatch(combo,/createElement\('button'\).*Buscar/);
+assert.match(combo, /select\.dispatchEvent\(new Event\('change'/);
+console.log('Selector de último movimiento y búsqueda integrada específica de mecánicas: OK');

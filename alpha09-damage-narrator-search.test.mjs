@@ -20,7 +20,7 @@ assert.match(html,/máximo 3000/,'Editor permite personalizar miles de mensajes'
 assert.match(worker,/narratorRules\.length>3000/,'servidor acepta las mismas reglas que el Editor');
 assert.match(html,/searchable-selects\.js/,'Editor incorpora buscadores en desplegables');
 const search=fs.readFileSync(new URL('./public/editor/searchable-selects.js',import.meta.url),'utf8');
-for(const s of ['MutationObserver','createElement(\'input\')','select.after(trigger)','dispatchEvent','toLocaleLowerCase'])assert.ok(search.includes(s),'buscador conserva select nativo: '+s);
+for(const s of ['MutationObserver','createElement(\'input\')','root.append(select)','dispatchEvent','toLocaleLowerCase'])assert.ok(search.includes(s),'buscador conserva select nativo: '+s);
 const base={event:'on_condition',target:'self',action:{type:'adjust_received_damage',value:50,damageClass:'physical',typeFilter:{mode:'include',types:['agua','neutral']},targetingFilter:['single','enemy_team']},chance:100,duration:2,limit:0,condition:{type:'always'},conditions:[]};
 assert.doesNotThrow(()=>validateRules({rules:[base]},'abilities'));
 for(const invalid of [{value:600},{damageClass:'passive'},{typeFilter:{mode:'include',types:['inventado']}},{targetingFilter:['ilegal']}])
