@@ -8,7 +8,7 @@ for (const page of ['index.html','practice.html']) {
  assert.match(html,/function udOpenItemPicker\(\)/,'ventana de tres consumibles');
  assert.match(html,/id="udDeselectItem"/,'consumible deseleccionable');
  assert.match(html,/data-ud-item=.*?x\.used\|\|x\.reserved\?'disabled':''/,'exclusividad de reserva en Doubles');
- assert.match(html,/function udAnimateItemUsed\(e\)[\s\S]*?innerHTML=`<img src="\$\{img\}" alt="">`/,'animación con sprite, sin texto');
+ assert.match(html,/function udAnimateItemUsed\(e\)[\s\S]*?ud-consume-flight/,'sprite viaja al usuario, sin texto');
  assert.doesNotMatch(html,/\(oculto[s]? para el rival\)/i);
  assert.match(html,/consumió/,'narrador recibe mensaje de consumo sin reescritura');
 }

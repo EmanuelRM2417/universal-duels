@@ -21,7 +21,7 @@
  async function travel(actor,targetRefs,hitRef,scale=1,miss=false){
   const from=sprite(actor),hit=sprite(hitRef);if(!from)return;
   const candidates=(targetRefs||[]).map(sprite).filter(Boolean);
-  const positions=(candidates.length?candidates:hit?[hit]:[]).map(center);
+  const positions=(hit?[hit]:candidates).map(center);
   if(!positions.length)return;
   const avg={x:positions.reduce((n,p)=>n+p.x,0)/positions.length,y:positions.reduce((n,p)=>n+p.y,0)/positions.length},here=center(from),deltaX=avg.x-here.x,deltaY=avg.y-here.y;
   const stage=from.closest('.battle-stage')?.getBoundingClientRect(),maximumX=(stage?.width||900)*.83,maximumY=(stage?.height||700)*.78;

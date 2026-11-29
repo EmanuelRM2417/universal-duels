@@ -24,6 +24,7 @@ assert.match(training,/session\.phase==='replacement'\?15000:60000/,'Entrenamien
 const home=main.slice(main.indexOf('<section id="home"'),main.indexOf('<section id="teamBuilder"'));
 for(const id of ['name','create','joinCode','join','udTutorialOpen','udHomePractice','udHomeCatalog','udHomeTeams'])assert.match(home,new RegExp(`id="${id}"`));
 assert.doesNotMatch(home,/udHomeVolume/,'sin volumen duplicado');
-assert.match(home,/ud-home-actions/,'menú en dos columnas');
+assert.match(home,/ud-home-right/,'menú de navegación a la derecha');
+assert.match(home,/id="udMenuPlay"/,'Jugar es el botón principal');
 assert.doesNotMatch(main,/Contenido \$\{revision\} cargado/,'ocultar mensaje de parche');
 console.log('Alpha 0.7 corrective layout: main/practice 4:3, field oval, fixed panel, movement info, timers, menu OK');

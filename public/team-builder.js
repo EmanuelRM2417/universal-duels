@@ -70,6 +70,7 @@ function udTeamSearchMatch(t,q){
 }
 function udRenderBuilder(){
  const list=udSavedTeams().filter(t=>udTeamSearchMatch(t,$('udTeamSearch').value.trim()));
+ const counter=$('udTeamCount');if(counter)counter.textContent=udSavedTeams().length+'/'+UD_TEAM_MAX;
  const root=$('udTeamCards');root.replaceChildren();
  if(!list.length){const el=document.createElement('p');el.className='ud-team-team-empty';el.textContent=udSavedTeams().length?'No hay equipos que coincidan.':'Todavía no tenés equipos guardados.';root.append(el);}
  for(const t of list){const card=document.createElement('article');card.className='ud-team-card';
@@ -83,7 +84,7 @@ function udRenderBuilder(){
  }
  window.UDSprites?.mount(root);
  const create=$('udTeamCreate');create.disabled=udSavedTeams().length>=UD_TEAM_MAX;
- create.title=create.disabled?'Límite de cinco equipos alcanzado':'';
+ create.title='';
 }
 function udShowBuilder(){
  $('home').classList.add('hidden');$('teamBuilder').classList.remove('hidden');

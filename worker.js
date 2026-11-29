@@ -30,7 +30,7 @@ export function completedOutcome(result){
   if(!rightAlive)return {finished:true,winner:'host',reason:'ko'};
   return {finished:false,winner:null,reason:null};
 }
-function publicCatalog(s){return{ok:true,version:s.version,revision:s.revision,publishedAt:s.publishedAt,types:s.types,chart:s.chart,catalog:s.catalog,uiLayout:s.uiLayout||{},neutralSceneImageId:s.assets?.environment?.['scenarios/ud-neutral-default']?'ud-neutral-default':null};}
+function publicCatalog(s){return{ok:true,version:s.version,revision:s.revision,publishedAt:s.publishedAt,types:s.types,chart:s.chart,catalog:s.catalog,uiLayout:s.uiLayout||{},idleGifs:Object.keys(s.assets?.idleGifs||{}),neutralSceneImageId:s.assets?.environment?.['scenarios/ud-neutral-default']?'ud-neutral-default':null};}
 function fixedCatalogResponse(s){const res=json(publicCatalog(s));res.headers.set('Cache-Control','public, max-age=31536000, immutable');return res;}
 // Stop reading oversized bodies before JSON parsing; Content-Length is optional
 // and may be absent or inaccurate for streamed requests.
@@ -67,7 +67,23 @@ async function allowCreation(request,env,kind){
   const response=await gate.fetch('https://room.internal/creation-gate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})});
   return response.ok;
 }
-export default{async fetch(request,env){const url=new URL(request.url);if(request.method==="OPTIONS")return new Response(null,{headers:cors});const auth=await authRoute(request,env,url);if(auth)return auth;if(url.pathname==="/health"){try{const s=await loadPublishedContent(env);return json({ok:true,service:"Universal Duels",version:"0.4.0-alpha",revision:s.revision,source:"manual-public-patch"});}catch(e){return json({ok:false,service:"Universal Duels",version:"0.4.0-alpha",error:e.message},503);}}
+export default{async fetch(request,env){const url=new URL(request.url);if(request.method==="OPTIONS")return new Response(null,{headers:cors});const auth=await authRoute(request,env,url);if(auth)return auth;if(url.pathname==="/health"){try{const s=await loadPublishedContent(env);return json({ok:true,service:"Universal Duels",version:"1.0.0-alpha",revision:s.revision,source:"manual-public-patch"});}catch(e){return json({ok:false,service:"Universal Duels",version:"1.0.0-alpha",error:e.message},503);}}
+  // Fondos del menú administrados desde el Editor: lista activa en KV y PNG en R2.
+  // No dependen de los parches del catálogo ni de una lista fija en el frontend.
+  if(url.pathname==='/api/menu-scenes'&&request.method==='GET'){
+    if(!env.PUBLIC_CONTENT)return json({error:'Contenido no conectado.'},503);
+    const manifest=await env.PUBLIC_CONTENT.get('public-v1:menu-scenes','json');
+    const scenes=(manifest?.scenes||[]).filter(x=>x?.enabled===true&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x.id||'')&&typeof x.key==='string'&&x.key.startsWith('menu-scenes/images/')).map(x=>({id:x.id,name:String(x.name||'').slice(0,70),url:'/api/menu-scenes/'+x.id+'?v='+encodeURIComponent(manifest.revision||'0')}));
+    const res=json({ok:true,scenes});res.headers.set('Cache-Control','no-store');return res;
+  }
+  const menuSceneImage=url.pathname.match(/^\/api\/menu-scenes\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+  if(menuSceneImage&&request.method==='GET'){
+    if(!env.PUBLIC_CONTENT||!env.PUBLIC_SPRITES)return json({error:'Fondos no conectados.'},503);
+    const manifest=await env.PUBLIC_CONTENT.get('public-v1:menu-scenes','json'),entry=(manifest?.scenes||[]).find(x=>x?.id===menuSceneImage[1]&&x.enabled===true);
+    if(!entry||!entry.key?.startsWith('menu-scenes/images/'))return json({error:'Fondo no publicado.'},404);
+    const asset=await env.PUBLIC_SPRITES.get(entry.key);
+    return asset?new Response(asset.body,{headers:{'Content-Type':'image/png','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}}):json({error:'Imagen no encontrada.'},404);
+  }
   // Monitoring admin API is disabled unless a strong secret is set on both Workers.
   if(url.pathname.startsWith('/api/internal-monitor/')){
     const secret=env.UD_MONITOR_SECRET;
@@ -156,6 +172,16 @@ export default{async fetch(request,env){const url=new URL(request.url);if(reques
       if(!(snap.musicPlaylists?.[mode]||[]).some(t=>t.id===id))return json({error:'Pista no publicada.'},404);
       const key=snap.assets?.audio?.[`playlists/${mode}/${id}`];if(!key)return json({error:'Pista sin recurso.'},404);
       const obj=await env.PUBLIC_SPRITES.get(key);return obj?new Response(obj.body,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'public, max-age=300'}}):json({error:'Pista no encontrada.'},404);
+    }catch(e){return json({error:String(e.message||e)},404);}
+  }
+  const idleMatch=url.pathname.match(/^\/api\/idle-gifs\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(front|back)$/);
+  if(idleMatch&&request.method==='GET'){
+    if(!env.PUBLIC_SPRITES)return json({error:'Sprites no conectados.'},503);
+    try{const requestedRevision=url.searchParams.get('revision')||'',s=await snapshot(env,requestedRevision||undefined),[,id,view]=idleMatch;
+      if(!s.catalog?.entities?.[id])return json({error:'Personaje no publicado.'},404);
+      const key=s.assets?.idleGifs?.[`${id}/${view}`];if(!key)return json({error:'GIF no publicado.'},404);
+      const asset=await env.PUBLIC_SPRITES.get(key);
+      return asset?new Response(asset.body,{headers:{'Content-Type':'image/gif','Cache-Control':requestedRevision?'public, max-age=31536000, immutable':'public, max-age=300','X-Content-Type-Options':'nosniff'}}):json({error:'GIF no disponible.'},404);
     }catch(e){return json({error:String(e.message||e)},404);}
   }
   const spriteMatch=url.pathname.match(/^\/api\/sprites\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);if(spriteMatch&&request.method==="GET"){if(!env.PUBLIC_SPRITES)return json({error:"Sprites públicos no conectados."},503);try{const requestedRevision=url.searchParams.get("revision")||"",s=await snapshot(env,requestedRevision||undefined),id=spriteMatch[1],published=Object.values(s.catalog?.entities||{}).some(e=>e?.definition?.spriteId===id);if(!published)return json({error:"Sprite no publicado."},404);const assetPath=s.assets?.sprites?.[id]||`published/${s.revision}/sprites/${id}.png`;const obj=await env.PUBLIC_SPRITES.get(assetPath);if(!obj)return json({error:"Sprite no encontrado en este parche."},404);return new Response(obj.body,{headers:{"Content-Type":"image/png","Cache-Control":requestedRevision?"public, max-age=31536000, immutable":"public, max-age=300","X-Content-Type-Options":"nosniff"}});}catch(e){return json({error:e.message},404);}}
