@@ -51,7 +51,7 @@ function streakModifier(move,user){
   return {value:amount,mode:cfg.valueMode==='percent'?'percent':'fixed',stacking:cfg.stacking==='multiplicative'?'multiplicative':'additive',cap:cfg.cap,stacks:cfg.cap!==undefined&&cfg.cap!==null&&cfg.cap!==''&&Number(cfg.perStack)>0?Math.min(stacks,Math.floor(Number(cfg.cap)/Number(cfg.perStack))):stacks,perStack:Number(cfg.perStack)||0};
 }
 
-const base=d=>Object.fromEntries(STATS.map(k=>[k,clamp(d[k]??0,0,k==='hp'?500:200)]));
+const base=d=>Object.fromEntries(STATS.map(k=>[k,clamp(d[k]??0,0,k==='hp'?1000:200)]));
 const sideName=s=>s===0?'left':'right';
 const sideIndex=s=>s==='right'||s===1?1:0;
 
@@ -59,7 +59,7 @@ export function normalizeMoveTarget(definition={}){return MOVE_TARGETS.includes(
 export function validateEntity(entry){
   const d=entry?.definition;
   if(!d||!Array.isArray(d.types)||d.types.length<1||d.types.length>3||new Set(d.types).size!==d.types.length)throw Error('Entidad sin 1–3 tipos distintos.');
-  for(const s of STATS){const max=s==='hp'?500:200;if(!Number.isInteger(Number(d[s]))||Number(d[s])<0||Number(d[s])>max)throw Error('Estadística inválida: '+s);}
+  for(const s of STATS){const max=s==='hp'?1000:200;if(!Number.isInteger(Number(d[s]))||Number(d[s])<0||Number(d[s])>max)throw Error('Estadística inválida: '+s);}
   if(['attack','defense','specialAttack','specialDefense','speed'].reduce((n,k)=>n+Number(d[k]||0),0)>1000)throw Error('Las cinco estadísticas base superan 1000.');
   if(!Array.isArray(d.moveIds)||d.moveIds.length!==3||!d.uniqueMoveId||!d.globalAbilityId||!d.uniqueAbilityId)throw Error('La entidad requiere tres ataques globales, uno exclusivo y dos habilidades.');
 }

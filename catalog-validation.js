@@ -133,7 +133,7 @@ export function validateDefinition(category,d){
  if(['entities','moves','abilities'].includes(category) && (d.tags!==undefined && (!Array.isArray(d.tags)||d.tags.some(x=>typeof x!=='string'||!x.trim()||x.length>40)))) fail('Etiquetas: usá una lista de textos de hasta 40 caracteres.');
  if(category==='entities'){
   if(!Array.isArray(d.types)||d.types.length<1||d.types.length>3||new Set(d.types).size!==d.types.length||d.types.some(t=>!TYPES.includes(t)))fail('Entidad: elegí 1–3 tipos distintos.');
-  for(const k of ['hp','attack','defense','specialAttack','specialDefense','speed']){const max=k==='hp'?500:200;if(!Number.isInteger(d[k])||d[k]<0||d[k]>max)fail('Entidad: estadística inválida '+k+'.');} if(['attack','defense','specialAttack','specialDefense','speed'].reduce((a,k)=>a+d[k],0)>1000)fail('Entidad: las cinco estadísticas base no pueden superar 1000 en total.');
+  for(const k of ['hp','attack','defense','specialAttack','specialDefense','speed']){const max=k==='hp'?1000:200;if(!Number.isInteger(d[k])||d[k]<0||d[k]>max)fail('Entidad: estadística inválida '+k+'.');} if(['attack','defense','specialAttack','specialDefense','speed'].reduce((a,k)=>a+d[k],0)>1000)fail('Entidad: las cinco estadísticas base no pueden superar 1000 en total.');
   if(!Array.isArray(d.moveIds)||d.moveIds.length!==3||new Set([...d.moveIds,d.uniqueMoveId]).size!==4||![...d.moveIds,d.uniqueMoveId,d.globalAbilityId,d.uniqueAbilityId].every(slug))fail('Entidad: tres ataques globales, uno exclusivo y dos habilidades con IDs válidos.');
   if(d.spriteId&&!slug(d.spriteId))fail('Entidad: sprite ID inválido.');
  }
