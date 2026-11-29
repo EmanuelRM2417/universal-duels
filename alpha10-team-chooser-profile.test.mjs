@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const read=f=>fs.readFileSync(new URL(f,import.meta.url),'utf8');
+const main=read('./public/index.html'),practice=read('./public/practice.html'),css=read('./public/ud-main-menu.css');
+const code=read('./public/ud-team-chooser.js');
+const window={};vm.runInNewContext(code,{window});
+const entities=Object.fromEntries(Array.from({length:8},(_,i)=>['c'+i,{id:'c'+i}]));
+const items=Object.fromEntries(Array.from({length:3},(_,i)=>['i'+i,{id:'i'+i}]));
+const catalog={entities,items};
+const good={ids:Object.keys(entities),items:Object.keys(items)};
+assert.equal(window.UDTeamChooser.isComplete(good,catalog),true);
+assert.equal(window.UDTeamChooser.isComplete({...good,ids:good.ids.slice(0,7)},catalog),false);
+assert.equal(window.UDTeamChooser.isComplete({...good,items:good.items.slice(0,2)},catalog),false);
+assert.equal(window.UDTeamChooser.isComplete({...good,ids:[...good.ids.slice(0,7),good.ids[0]]},catalog),false);
+assert.equal(window.UDTeamChooser.isComplete({...good,items:['no-existe',...good.items.slice(1)]},catalog),false);
+assert.equal(window.UDTeamChooser.isComplete({...good,ids:[...good.ids.slice(0,7),null]},catalog),false);
+for(const x of ['id="udRoomTeamMount"','/ud-team-chooser.js','id="udHomeCharacterSelect"','id="udHomeCharacterSprite"','id="udProfileOpen"','ud-idle-ready'])assert.ok(main.includes(x),x);
+for(const x of ['id="udPracticeTeamMount"','udPracticeSavedCards','/api/auth/teams','udPracticeSetupChooser','udPracticeItems.length!==3','/ud-team-chooser.js','ud-idle-ready'])assert.ok(practice.includes(x),x);
+assert.ok(css.includes('#udAccountBar{display:none!important}'));
+assert.ok(read('./public/ud-room-team.js').includes("send({type:'team'"));
+console.log('Selector compartido, equipos completos, cuenta, GIF y perfil OK');
+{
+ const messages=[],saves=new Map([['ud-alpha06-named-teams',JSON.stringify([{name:'Demo',...good}])]]),storage={getItem:k=>saves.get(k)||null,setItem:(k,v)=>saves.set(k,v)};
+ let received;
+ const context={document:{getElementById:()=>({})},localStorage:storage,room:{teamMode:'picked',players:[{role:'host',ready:false}],battleStatus:'waiting'},role:'host',team:[],teamSaved:false,revision:'test',catalog,udSavedTeams:()=>[{name:'Demo',...good}],udSelectedItems:[],udSelectedKey:'selected',udIsTeamComplete:()=>true,renderTeam:()=>{},udChooseSavedItems:a=>{context.udSelectedItems=[...a];},send:x=>(messages.push(x),true),UDTeamChooser:{create:o=>{received=o;return{setData:()=>{},draw:()=>{},setDisabled:()=>{}}}}};
+ context.window=context;vm.runInNewContext(read('./public/ud-room-team.js'),context);
+ assert.equal(typeof received.onDone,'function');
+ await received.onDone(good);
+ assert.equal(messages.length,2);
+ assert.equal(messages[0].type,'team');assert.equal(messages[0].team.length,8);assert.equal(messages[0].items.length,3);
+ assert.equal(messages[1].type,'ready');assert.equal(messages[1].ready,true);
+ assert.equal(context.team.length,8);
+}

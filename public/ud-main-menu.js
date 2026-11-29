@@ -29,3 +29,24 @@
  window.udRotateHomeScene=rotateMenuScene;
  rotateMenuScene();
 })();
+
+/* Personaje frontal destacado: una única imagen visible y elección integrada. */
+(()=>{
+ const profile=document.getElementById('udProfileOpen');profile?.addEventListener('click',()=>document.getElementById('udStatsOpen')?.click());
+ const logout=document.getElementById('udAccountLogout'),bar=document.getElementById('udAccountBar'),stats=document.querySelector('#udStatsPanel .ud-tutorial-scroll>.row');
+ if(logout&&bar&&stats){stats.append(logout);}
+ const overlay=document.getElementById('udHomeCharacterOverlay'),frame=document.getElementById('udHomeCharacterFrame'),host=document.getElementById('udHomeCharacterSprite');
+ if(!overlay||!frame||!host)return;
+ const key='ud-alpha10-menu-hero';
+ window.udRenderHomeHero=()=>{
+  host.replaceChildren();const id=localStorage.getItem(key),entity=window.udGetMenuEntity?.(id),revision=window.udGetMenuRevision?.()||'';if(!entity)return;
+  const sprite=entity.definition?.spriteId,gif=window.udGetMenuIdleGif?.(id)||'';
+  if(sprite){const wrap=document.createElement('span');wrap.className='ud-sprite-preview';wrap.dataset.view='front';const img=document.createElement('img');img.className='battle-sprite-sheet';img.alt='';img.src='/api/sprites/'+encodeURIComponent(sprite)+'?revision='+encodeURIComponent(revision);wrap.append(img);host.append(wrap);window.UDSprites?.mount(host);}
+  if(gif){const img=document.createElement('img');img.className='ud-idle-gif';img.alt='';img.onload=()=>{host.querySelector('.ud-sprite-preview')?.remove();};img.onerror=()=>img.remove();img.src=gif;host.append(img);}
+ };
+ document.getElementById('udHomeCharacterSelect')?.addEventListener('click',()=>{overlay.hidden=false;frame.src='/catalog.html?picker=character&slot=0';});
+ document.getElementById('udHomeCharacterClose')?.addEventListener('click',()=>{overlay.hidden=true;frame.removeAttribute('src');});
+ window.addEventListener('message',e=>{if(overlay.hidden||e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='ud-team-picker-select'||e.data.category!=='entities')return;
+  localStorage.setItem(key,String(e.data.id));overlay.hidden=true;frame.removeAttribute('src');window.udRenderHomeHero();});
+ window.udRenderHomeHero();
+})();
