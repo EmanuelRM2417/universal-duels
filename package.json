@@ -1,7 +1,7 @@
 {
   "name": "universal-duels-editor-privado",
   "private": true,
-  "version": "0.5.0-alpha",
+  "version": "1.0.0-alpha",
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",

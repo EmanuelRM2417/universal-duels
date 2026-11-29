@@ -37,3 +37,11 @@ Se retiraron documentos redundantes de Alpha 0.8 y se unificaron aquí las indic
 - El efecto `adjust_received_damage` admite valor porcentual, clase física/especial, filtro de tipos ofensivos y clases de objetivo del ataque recibido.
 - La sección Catálogo del tutorial también puede editarse desde la guía del Editor.
 - Ejecutar `npm test` antes de cualquier despliegue manual.
+
+## Fondos del menú — Alpha 1.0
+
+En el Editor privado, abrir **Fondos del menú** para subir PNG horizontales (640×360 a 4096×3072, máximo 20 MB; se recomienda 16:9). Se muestra una galería visual; las imágenes pueden ampliarse, activarse, desactivarse, reemplazarse o retirarse. Los fondos nuevos empiezan desactivados.
+
+Los cambios se guardan como borrador hasta pulsar **Aplicar al menú**. El botón actualiza únicamente la clave `public-v1:menu-scenes` del KV compartido; Main consulta esa clave desde `/api/menu-scenes` y sirve los PNG autorizados mediante `/api/menu-scenes/{id}` desde el bucket R2 existente. No se modifica la publicación manual de parches del catálogo, el comportamiento de los combates ni las configuraciones de Wrangler. Se requiere desplegar Main y Editor **una sola vez** con esta integración; los fondos posteriores no requieren cambios de código ni despliegue de Workers.
+
+La carga, modificación y publicación exigen autenticación de Cloudflare Access en el Editor y validación de origen para solicitudes que escriben. Los fondos desactivados no se enumeran ni se sirven públicamente. Si no hay activos, Main utiliza su fondo pixel art de reserva.

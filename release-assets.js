@@ -3,7 +3,7 @@
 // object path, so small content patches don't re-upload the whole art collection.
 export async function releaseResources(env,catalog,revision,previous={},types=[],playlists={}){
   if(!env.EDITOR_SPRITES)throw Error('Almacenamiento de sprites sin conectar.');
-  const r2=env.EDITOR_SPRITES,assets={sprites:{},itemSprites:{},environment:{},typeIcons:{},audio:{},tutorialImages:{}},pending=[];
+  const r2=env.EDITOR_SPRITES,assets={sprites:{},idleGifs:{},itemSprites:{},environment:{},typeIcons:{},audio:{},tutorialImages:{}},pending=[];
   const choose=async(src,dest,oldPath,required)=>{
     const draft=await r2.head(src),old=oldPath?await r2.head(oldPath):null;
     if(draft&&old&&draft.etag&&old.etag&&draft.etag===old.etag)return oldPath;
@@ -15,6 +15,14 @@ export async function releaseResources(env,catalog,revision,previous={},types=[]
   for(const id of new Set(Object.values(catalog.entities||{}).map(e=>e?.definition?.spriteId).filter(Boolean))){
     const oldPath=previous.assets?.sprites?.[id]||(previous.revision?`published/${previous.revision}/sprites/${id}.png`:null);
     assets.sprites[id]=await choose(`drafts/${id}.png`,`published/${revision}/sprites/${id}.png`,oldPath,true);
+  }
+  for(const entityId of Object.keys(catalog.entities||{}))for(const view of ['front','back']){
+    const id=`${entityId}/${view}`;
+    // Explicit deletion prevents a prior publication from silently reviving the GIF.
+    if(await r2.head(`idle-gifs/disabled/${entityId}/${view}`))continue;
+    const oldPath=previous.assets?.idleGifs?.[id]||null;
+    const path=await choose(`idle-gifs/${id}.gif`,`published/${revision}/idle-gifs/${id}.gif`,oldPath,false);
+    if(path)assets.idleGifs[id]=path;
   }
   for(const id of new Set(Object.values(catalog.items||{}).map(e=>e?.definition?.spriteId).filter(Boolean))){
     const oldPath=previous.assets?.itemSprites?.[id]||null;
@@ -62,5 +70,5 @@ export async function releaseResources(env,catalog,revision,previous={},types=[]
     if(!obj)throw Error('El recurso desapareció antes de publicar: '+src);
     await r2.put(dst,obj.body,{httpMetadata:obj.httpMetadata,customMetadata:obj.customMetadata});
   }
-  return {assets,copied:pending.length,reused:Object.keys(assets.sprites).length+Object.keys(assets.itemSprites).length+Object.keys(assets.environment).length+Object.keys(assets.typeIcons).length+Object.keys(assets.tutorialImages).length+Object.keys(assets.audio).length-pending.length};
+  return {assets,copied:pending.length,reused:Object.keys(assets.sprites).length+Object.keys(assets.idleGifs).length+Object.keys(assets.itemSprites).length+Object.keys(assets.environment).length+Object.keys(assets.typeIcons).length+Object.keys(assets.tutorialImages).length+Object.keys(assets.audio).length-pending.length};
 }

@@ -429,27 +429,28 @@ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-slot .battle-m
 #udTopSaveInfo{font-size:12px;overflow-wrap:anywhere;color:#c4c9da}
 @media(max-width:640px){.ud-top-save-bar{width:100%;box-sizing:border-box;top:0}#udTopSaveChanges{white-space:nowrap}}
 </style>
-<script src="/editor/searchable-selects.js" defer></script></head>
+<script src="/editor/searchable-selects.js" defer></script><link rel="stylesheet" href="/editor/ud-pixel-ui.css"><style>.battle-sprite-window .ud-idle-gif{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;pointer-events:none;z-index:2}</style><link rel="stylesheet" href="/editor/ud-idle-editor.css"><link rel="stylesheet" href="/editor/menu-scenes.css"></head>
 
 <body>
-  <header class="studio-header"><div class="studio-brand"><img class="studio-mark" src="/assets/universal-duels-logo.png" alt="Universal Duels"><div><strong>UNIVERSAL DUELS</strong><small>ESTUDIO PRIVADO · BORRADORES · ALPHA 0.5</small></div></div><div class="studio-header-actions"><span id="publishPatchStatus" class="publish-status">Los cambios guardados siguen privados.</span><button type="button" id="publishAlpha" class="publish-patch">Cargar parche al público</button><span class="studio-pill" title="UD-EDITOR-ALPHA04-ETIQUETAS-20261017">● Alpha 0.5 · Integrada</span></div></header>
+  <header class="studio-header"><div class="studio-brand"><img class="studio-mark" src="/assets/universal-duels-logo.png" alt="Universal Duels"><div><strong>UNIVERSAL DUELS</strong><small>EDITOR PRIVADO</small></div></div><div class="studio-header-actions"><span id="publishPatchStatus" class="publish-status">Los cambios guardados siguen privados.</span><button type="button" id="publishAlpha" class="publish-patch">Cargar parche al público</button></div></header>
   <div class="studio-shell"><aside class="studio-sidebar" aria-label="Navegación del editor"><p class="nav-caption">ESPACIO DE TRABAJO</p>
-  <button class="studio-nav active" data-view="home">⌂ &nbsp; Inicio y sprites</button>
-  <button class="studio-nav" data-view="types">◈ &nbsp; Tabla de tipos</button>
-  <button class="studio-nav" data-view="type-icons">▦ &nbsp; Sprites de tipos</button>
-  <button class="studio-nav" data-view="item-sprites">▦ &nbsp; Sprites de consumibles</button>
-  <button class="studio-nav" data-view="oval">◉ &nbsp; Óvalo del campo</button>
+  <button class="studio-nav active" data-view="home">Inicio y sprites</button>
+  <button class="studio-nav" data-view="types">Tabla de tipos</button>
+  <button class="studio-nav" data-view="type-icons">Sprites de tipos</button>
+  <button class="studio-nav" data-view="item-sprites">Sprites de consumibles</button>
+  <button class="studio-nav" data-view="menu-scenes">Fondos del menú</button>
+  <button class="studio-nav" data-view="oval">Óvalo del campo</button>
   <p class="nav-caption">CONTENIDO</p>
-  <button class="studio-nav" data-view="explore">▤ &nbsp; Catálogo visual</button>
-  <button class="studio-nav" data-view="catalog">▦ &nbsp; Editor de catálogo</button>
+  <button class="studio-nav" data-view="explore">Catálogo visual</button>
+  <button class="studio-nav" data-view="catalog">Editor de catálogo</button>
   <button class="studio-nav" data-view="objects">Consumibles</button>
-  <button class="studio-nav" data-view="ai">✦ &nbsp; Crear personaje con IA</button>
-  <button class="studio-nav" data-view="labels">▤ &nbsp; Etiquetas</button>
-  <button class="studio-nav" data-view="tutorial">☷ &nbsp; Tutorial</button>
-  <button class="studio-nav" data-view="narrator">✎ &nbsp; Narrador</button>
-  <p class="nav-caption">ADMINISTRACIÓN</p><button class="studio-nav" data-view="monitor">◉ &nbsp; Monitoreo en vivo</button>
-  <p class="nav-caption">PRUEBAS</p><button class="studio-nav" data-view="sim">⚡ &nbsp; Laboratorio</button>
-  <p class="nav-footer">El contenido privado no se publica automáticamente.<br><a href="/lab/" style="color:#b8b0ec;font-size:12px">Laboratorio clásico</a><br><small id="editorBuildId" data-editor-build="UD-EDITOR-ALPHA04-ETIQUETAS-20261017">Versión del editor: 2026-10-17 · Etiquetas</small></p></aside>
+  <button class="studio-nav" data-view="ai">Crear personaje con IA</button>
+  <button class="studio-nav" data-view="labels">Etiquetas</button>
+  <button class="studio-nav" data-view="tutorial">Tutorial</button>
+  <button class="studio-nav" data-view="narrator">Narrador</button>
+  <p class="nav-caption">ADMINISTRACIÓN</p><button class="studio-nav" data-view="monitor">Monitoreo en vivo</button>
+  <p class="nav-caption">PRUEBAS</p><button class="studio-nav" data-view="sim">Laboratorio</button>
+  <p class="nav-footer"><a href="/lab/" style="color:#b8b0ec;font-size:12px">Laboratorio clásico</a><br><small id="editorBuildId" data-editor-build="UD-EDITOR-ALPHA04-ETIQUETAS-20261017">Versión del editor: 2026-10-17 · Etiquetas</small></p></aside>
   <main class="studio-main"><div class="view-heading"><span id="viewEyebrow">ESTUDIO / INICIO</span><h1 id="viewTitle">Tu espacio de creación</h1><p id="viewDescription">Organizá tus recursos y mecánicas desde un solo lugar.</p><div id="udTopSaveBar" class="ud-top-save-bar" hidden><button type="button" id="udTopSaveChanges" class="primary">Guardar cambios</button><span id="udTopSaveInfo" role="status"></span></div></div>
 
   <div class="panel" data-studio-view="oval" hidden>
@@ -561,6 +562,14 @@ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-slot .battle-m
 
     </div>
 
+    <section id="udIdleGifEditor" class="panel" style="margin-top:22px" aria-label="Animaciones de reposo">
+      <h3>Animaciones de reposo (GIF)</h3>
+      <label for="udIdleEntity">Personaje</label><select id="udIdleEntity"><option value="">Seleccionar personaje</option></select>
+      <div class="ud-idle-upload-grid">
+        <div><label for="udIdleFront">Frontal</label><input type="file" id="udIdleFront" accept="image/gif,.gif"><img id="udIdleFrontPreview" alt="" hidden><button type="button" id="udIdleFrontSave">Guardar frontal</button><button type="button" id="udIdleFrontRemove">Quitar frontal</button></div>
+        <div><label for="udIdleBack">Espalda</label><input type="file" id="udIdleBack" accept="image/gif,.gif"><img id="udIdleBackPreview" alt="" hidden><button type="button" id="udIdleBackSave">Guardar espalda</button><button type="button" id="udIdleBackRemove">Quitar espalda</button></div>
+      </div><p id="udIdleStatus" role="status"></p>
+    </section>
     <p id="spriteStatus">Seleccioná una imagen para comenzar.</p>
 
     <button id="uploadSprite" disabled>
@@ -739,6 +748,18 @@ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-slot .battle-m
   </section>
   <div class="battle-modal" id="battleModal" hidden><div class="battle-modal-card"><header><h3 id="battleModalTitle">Detalles</h3><button type="button" id="battleModalClose">Cerrar</button></header><div id="battleModalBody"></div></div></div>
 
+  <section class="panel" data-studio-view="menu-scenes" id="udMenuScenes" hidden>
+    <h2>Fondos del menú</h2>
+    <div class="ud-scene-actions">
+      <label>Nombre<input type="text" id="udSceneName" maxlength="70" placeholder="Isla de Pascua"></label>
+      <label class="ud-scene-file-picker">Imagen PNG panorámica<input type="file" id="udSceneFile" accept="image/png"><span class="ud-scene-file-button">Seleccionar PNG</span><span id="udSceneFileName" class="ud-scene-file-name"></span></label>
+      <button type="button" id="udScenesUpload">Añadir fondo</button>
+      <button type="button" id="udScenesApply" class="primary">Aplicar al menú</button>
+    </div>
+    <p id="udScenesStatus" role="status" aria-live="polite"></p>
+    <div id="udScenesGrid" class="ud-scene-grid" aria-label="Galería de fondos"></div>
+  </section>
+  <dialog id="udSceneFullView"><header><strong id="udSceneFullTitle"></strong><button type="button" id="udSceneCloseFull">Cerrar</button></header><img id="udSceneFullImage" alt=""></dialog>
   <section class="panel icon-panel" data-studio-view="item-sprites" hidden>
     <h2>Biblioteca de sprites de consumibles</h2>
     <p class="help">Cada consumible utiliza una imagen PNG cuadrada de una sola vista. Los PNG se guardan como borradores privados hasta publicar manualmente los consumibles que los referencian.</p>
@@ -2201,7 +2222,15 @@ function udRenderLabItemSetup(){for(const side of ['Left','Right']){const root=d
 function udLabActiveItems(side){const owned=simSession?.[side==='Left'?'leftItems':'rightItems']||[],used=battleLastData?.usedItems?.[side==='Left'?'left':'right']||[];return owned.map(id=>({id,item:(cachedCatalog.items||[]).find(x=>x.id===id),used:used.includes(id),reserved:battleActionDraft[side].some(x=>x.item===id)})).filter(x=>x.item);}
 function udLabItemBlocked(side){const slot=nextSlot(side),u=(side==='Left'?battleLastData.leftActive:battleLastData.rightActive)?.find(x=>Number(x.activeSlot)===slot);return !u||u.effects?.some(e=>e.id==='block_items');}
 function udLabChooseItem(side){const modal=document.getElementById('battleModal'),body=document.getElementById('battleModalBody');document.getElementById('battleModalTitle').textContent='Consumible antes del movimiento · '+side;body.innerHTML='<div class="ud-lab-use-items">'+udLabActiveItems(side).map(x=>{const image=udLabItemImg(x.id);return`<button type="button" data-lab-use-item="${escapeHtml(x.id)}" ${x.used||x.reserved?'disabled':''} aria-pressed="${udLabPendingItem[side]===x.id}">${image?`<img src="${image}" alt="">`:''}<strong>${escapeHtml(x.item.name)}</strong><small>${escapeHtml(x.item.description||'')}</small></button>`;}).join('')+'</div><button type="button" id="udLabItemCancel">Deseleccionar consumible</button>';body.querySelectorAll('[data-lab-use-item]:not(:disabled)').forEach(b=>b.onclick=()=>{udLabPendingItem[side]=udLabPendingItem[side]===b.dataset.labUseItem?null:b.dataset.labUseItem;modal.hidden=true;renderBattle(battleLastData,'');});body.querySelector('#udLabItemCancel').onclick=()=>{udLabPendingItem[side]=null;modal.hidden=true;renderBattle(battleLastData,'');};modal.hidden=false;}
-async function udLabAnimateItem(e){const stage=document.getElementById('battleStage');if(!stage)return;const el=document.createElement('div'),url=udLabItemImg(e.itemId);el.className='ud-lab-item-use';if(!url)return;el.innerHTML=`<img src="${url}" alt="">`;stage.appendChild(el);await sleep(1450);el.remove();}
+async function udLabAnimateItem(e){
+ const stage=document.getElementById('battleStage'),url=udLabItemImg(e.itemId);if(!stage||!url)return;
+ const actor=stage.querySelector(`.battle-unit[data-side="${e.side}"][data-slot="${Number(e.slot)}"] .battle-sprite-window`);
+ if(!actor)return;
+ const rect=stage.getBoundingClientRect(),target=actor.getBoundingClientRect(),size=Math.max(48,Math.min(132,rect.width*.18));
+ const startX=rect.width/2-size/2,startY=rect.height*.28-size/2,dx=(target.left+target.right)/2-rect.left-size/2-startX,dy=(target.top+target.bottom)/2-rect.top-size/2-startY;
+ const el=document.createElement('img');el.className='ud-consume-flight';el.src=url;el.alt='';el.style.cssText=`position:absolute;z-index:140;pointer-events:none;image-rendering:pixelated;object-fit:contain;width:${size}px;height:${size}px;left:${startX}px;top:${startY}px`;stage.append(el);
+ try{if(el.animate){const animation=el.animate([{transform:'translate(0,0) scale(1)',opacity:0},{transform:'translate(0,0) scale(1)',opacity:1,offset:.17},{transform:`translate(${dx}px,${dy}px) scale(.12)`,opacity:1,offset:.82},{transform:`translate(${dx}px,${dy}px) scale(.04)`,opacity:0}],{duration:1050,easing:'ease-in-out'});await animation.finished.catch(()=>{});}else await sleep(1050);}finally{el.remove();}
+}
 
 function manualControlsHTML(data){if(!simSession||battleAnimating||data.winner)return'';const side=currentLabSide();if(simMode(side)!=='manual')return'';const slot=nextSlot(side,data);if(slot===null)return`<div class="battle-command-left"><span class="ud-action-spacer" aria-hidden="true"></span><button data-lab-item-open disabled>Consumible</button><button id="battleSwitch" disabled>Cambiar</button><button id="battleUndoAction">Cancelar</button></div>`;const unit=(side==='Left'?data.leftActive:data.rightActive)?.find(x=>Number(x.activeSlot)===slot),entry=battleEntityEntry(unit?.id),ids=[...(entry?.definition?.moveIds||[]),entry?.definition?.uniqueMoveId].filter(Boolean),info=battleInfoMode[side],enemy=(side==='Left'?data.rightActive:data.leftActive)?.[0];const buttons=ids.map(id=>{const m=battleMove(id),d=m?.definition||{},cd=unit.cooldowns?.[id]||0,af=simSession.mode==='singles'&&d.category!=='status'?affinity(d.type,enemy):{text:'',cls:''};return `<div class="ud-move-slot"><button type="button" class="battle-move ${info?'show-info':''}" data-move="${escapeHtml(id)}" ${cd>0?'disabled':''}><strong>${escapeHtml(m?.name||id)}${cd?`<span class="cooldown" title="${cd} turnos de espera">${cd}</span>`:''}${moveStab(m,unit)?'<span class="stab">STAB</span>':''}${af.text?`<span class="affinity ${af.cls}">${af.text}</span>`:''}</strong><small>${escapeHtml(d.type||'—')} · ${escapeHtml(({physical:'Físico',special:'Especial',status:'Estado'})[d.category]||d.category||'—')}</small></button><button type="button" class="ud-move-info" data-move-info="${escapeHtml(id)}" aria-label="Información de ${escapeHtml(m?.name||id)}" title="Ver información">i</button></div>`}).join('');return `<div class="battle-command-left"><span class="ud-action-spacer" aria-hidden="true"></span><button data-lab-item-open ${!udLabActiveItems(side).some(x=>!x.used&&!x.reserved)||udLabItemBlocked(side)?'disabled':''}>${escapeHtml(udLabPendingItem[side]?(cachedCatalog.items||[]).find(x=>x.id===udLabPendingItem[side])?.name||udLabPendingItem[side]:'Consumible')}</button><button id="battleSwitch">Cambiar</button>${battleActionDraft[side].length?'<button id="battleUndoAction">Cancelar</button>':'<button type="button" id="battleCatalog">Catálogo</button>'}</div><div class="battle-actions"><div class="battle-move-grid">${buttons}</div></div>`;}
     function environmentEntry(cat,id){return(cachedCatalog[cat]||[]).find(x=>x.id===id)||null;}function environmentLayers(data){const weather=environmentEntry('weathers',data?.weather),field=environmentEntry('fields',data?.field),scenario=environmentEntry('scenarios',data?.scenario),scenarioId=scenario?.definition?.imageId||(!data?.scenario&&window.udNeutralDraftAvailable?'ud-neutral-default':''),weatherId=weather?.definition?.imageId,weatherOpacity=Math.max(0,Math.min(100,Number(weather?.definition?.visualOpacity??16)))/100,rawFieldColor=field?.definition?.visualColor||'#3b4148',fieldColor=/^#[0-9a-f]{6}$/i.test(rawFieldColor)?rawFieldColor:'#3b4148',rev=Date.now();return{style:`--field-color:${fieldColor}`,html:`${scenarioId?`<div class="battle-scenario-layer" style="background-image:url('/editor-api/environment-visuals/scenarios/${encodeURIComponent(scenarioId)}')"></div>`:''}${weatherId?`<div class="battle-weather-layer" style="background-image:url('/editor-api/environment-visuals/weathers/${encodeURIComponent(weatherId)}');opacity:${weatherOpacity}"></div>`:''}<div class="battle-environment-hud"><span>Campo: ${escapeHtml(field?.name||'Ninguno')}</span><span>Clima: ${escapeHtml(weather?.name||'Ninguno')}</span><span>Escenario: ${escapeHtml(scenario?.name||'Ninguno')}</span></div>`};}
@@ -2369,7 +2398,7 @@ function manualControlsHTML(data){if(!simSession||battleAnimating||data.winner)r
     // Navegación y recursos visuales: no cambian la lógica del catálogo.
     // Las etiquetas son contenido privado versionado. Se publican solo mediante "Cargar parche".
     let tagEntries=[],selectedTag=null;
-    async function loadTags(){try{const [a,b]=await Promise.all([fetch('/editor-api/catalog/tags',{cache:'no-store'}),fetch('/editor-api/catalog/entities',{cache:'no-store'})]);if(!a.ok||!b.ok)throw Error('No se pudieron leer las etiquetas.');tagEntries=(await a.json()).entries||[];cachedCatalog.entities=(await b.json()).entries||[];renderTags();}catch(e){document.getElementById('tagStatus').textContent=e.message;}}
+    async function loadTags(){try{const [a,b]=await Promise.all([fetch('/editor-api/catalog/tags',{cache:'no-store'}),fetch('/editor-api/idle-gif-entities',{cache:'no-store'})]);if(!a.ok||!b.ok)throw Error('No se pudieron leer las etiquetas.');tagEntries=(await a.json()).entries||[];cachedCatalog.entities=(await b.json()).entries||[];renderTags();}catch(e){document.getElementById('tagStatus').textContent=e.message;}}
     function renderTags(){const list=document.getElementById('tagList');list.replaceChildren();for(const tag of tagEntries.sort((a,b)=>a.name.localeCompare(b.name,'es'))){const b=document.createElement('button');b.type='button';b.textContent=tag.name;b.style.display='block';b.style.width='100%';b.classList.toggle('active',selectedTag?.id===tag.id);b.onclick=()=>{selectedTag=tag;renderTags();};list.append(b);}document.getElementById('tagSelectedTitle').textContent=selectedTag?.name||'Elegí una etiqueta';renderTagMembers();}
     function renderTagMembers(){const area=document.getElementById('tagMembers');area.replaceChildren();if(!selectedTag)return;const q=document.getElementById('tagSearch').value.trim().toLocaleLowerCase('es'),members=new Set(selectedTag.definition?.entityIds||[]);for(const item of cachedCatalog.entities||[]){if(q&&![item.name,...(item.definition?.tags||[])].join(' ').toLocaleLowerCase('es').includes(q))continue;const label=document.createElement('label');label.style.cssText='display:flex;gap:7px;align-items:center;padding:7px;background:#25283b;border-radius:8px';const box=document.createElement('input');box.type='checkbox';box.value=item.id;box.checked=members.has(item.id);box.onchange=()=>{const ids=new Set(selectedTag.definition.entityIds||[]);box.checked?ids.add(item.id):ids.delete(item.id);selectedTag.definition.entityIds=[...ids];};label.append(box,document.createTextNode(item.name));area.append(label);}}
     document.getElementById('tagSearch').oninput=renderTagMembers;
@@ -2423,7 +2452,7 @@ function manualControlsHTML(data){if(!simSession||battleAnimating||data.winner)r
     document.getElementById('udOvalReset').addEventListener('click',()=>{udOvalValues={...udOvalDefaults};for(const input of udOvalInputs.querySelectorAll('input')){input.value=udOvalValues[input.dataset.ovalKey];input.nextElementSibling.textContent=input.value+' %';}udDrawOval();});
     document.getElementById('udOvalSave').addEventListener('click',async()=>{const status=document.getElementById('udOvalStatus');try{status.textContent='Guardando ajuste privado…';const r=await fetch('/editor-api/ui-layout',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'Error de lectura');const put=await fetch('/editor-api/ui-layout',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d.layout,fieldOval:udOvalValues})}),result=await put.json();if(!put.ok)throw Error(result.error||'No se pudo guardar');status.textContent='Óvalo guardado en borrador. Presioná Cargar parche para publicarlo.';}catch(e){status.textContent=e.message;}});
     document.getElementById('udOvalNeutralImage').addEventListener('error',e=>{e.target.hidden=true;});
-    const viewTitles = {ai:['CONTENIDO','Crear personaje con IA','Investigación y propuesta editable, sin publicación automática.'],narrator:['NARRADOR','Mensajes del combate','Personalizá cualquier frase del narrador y publicala manualmente.'],home:['INICIO','Tu espacio de creación','Sprites de entidades y notas privadas.'],oval:['RECURSOS','Óvalo del campo','Posición y tamaño visual con vista previa del escenario neutral.'],tutorial:['TUTORIAL','Textos del tutorial','Editá los textos que aprenderán los jugadores principiantes.'],labels:['ETIQUETAS','Etiquetas del catálogo','Creá y administrá grupos de personajes sin publicar automáticamente.'],types:['TIPOS','Tabla de efectividades','Definí cada relación ofensiva y defensiva.'],'type-icons':['RECURSOS','Sprites de tipos','Cargá y reemplazá los iconos pixel art de los 20 tipos.'],'item-sprites':['RECURSOS','Sprites de consumibles','Subí un PNG cuadrado por consumible, de una sola vista.'],catalog:['CATÁLOGO','Editor de contenido','Elegí cada parámetro y guardá en el servidor privado.'],objects:['CONSUMIBLES','Configuración de consumibles','Consumibles activos independientes del catálogo de personajes.'],sim:['PRUEBAS','Laboratorio de batalla','Probá entidades y reglas compatibles con el motor actual.'],monitor:['ADMINISTRACIÓN','Monitoreo en vivo','Visitantes, partidas y perfiles actualizados automáticamente.'],explore:['CATÁLOGO','Catálogo visual','Abrí y editá cualquier personaje, movimiento o mecánica desde sus tarjetas.']};
+    const viewTitles = {ai:['CONTENIDO','Crear personaje con IA','Investigación y propuesta editable, sin publicación automática.'],narrator:['NARRADOR','Mensajes del combate','Personalizá cualquier frase del narrador y publicala manualmente.'],home:['INICIO','Tu espacio de creación','Sprites de entidades y notas privadas.'],oval:['RECURSOS','Óvalo del campo','Posición y tamaño visual con vista previa del escenario neutral.'],tutorial:['TUTORIAL','Textos del tutorial','Editá los textos que aprenderán los jugadores principiantes.'],labels:['ETIQUETAS','Etiquetas del catálogo','Creá y administrá grupos de personajes sin publicar automáticamente.'],types:['TIPOS','Tabla de efectividades','Definí cada relación ofensiva y defensiva.'],'type-icons':['RECURSOS','Sprites de tipos','Cargá y reemplazá los iconos pixel art de los 20 tipos.'],'item-sprites':['RECURSOS','Sprites de consumibles','Subí un PNG cuadrado por consumible, de una sola vista.'],'menu-scenes':['RECURSOS','Fondos del menú','Galería de escenarios del menú principal.'],catalog:['CATÁLOGO','Editor de contenido','Elegí cada parámetro y guardá en el servidor privado.'],objects:['CONSUMIBLES','Configuración de consumibles','Consumibles activos independientes del catálogo de personajes.'],sim:['PRUEBAS','Laboratorio de batalla','Probá entidades y reglas compatibles con el motor actual.'],monitor:['ADMINISTRACIÓN','Monitoreo en vivo','Visitantes, partidas y perfiles actualizados automáticamente.'],explore:['CATÁLOGO','Catálogo visual','Abrí y editá cualquier personaje, movimiento o mecánica desde sus tarjetas.']};
     const categoryTitles={entities:'Personajes',moves:'Movimientos',abilities:'Habilidades',items:'Consumibles',statuses:'Estados alterados',weathers:'Climas',fields:'Campos',scenarios:'Escenarios'};
     function showStudioView(view,category){
       if(view==='catalog'&&category==='items')view='objects';
@@ -2690,5 +2719,23 @@ function manualControlsHTML(data){if(!simSession||battleAnimating||data.winner)r
  refresh();
 })();
 </script>
-</body>
+<script>
+(()=>{'use strict';
+ const $=id=>document.getElementById(id),sel=$('udIdleEntity');if(!sel)return;
+ let known=new Set();
+ async function load(){try{const response=await fetch('/editor-api/catalog/entities',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const list=data.entries||data.catalog||data.items||[];if(!Array.isArray(list))return;
+  const old=sel.value;sel.innerHTML='<option value="">Seleccionar personaje</option>';for(const e of list){const opt=document.createElement('option');opt.value=e.id;opt.textContent=e.name||e.id;sel.append(opt);}if(old)sel.value=old;
+ }catch{} }
+ async function preview(view){const id=sel.value,el=$('udIdle'+(view==='front'?'Front':'Back')+'Preview');el.hidden=true;if(!id)return;const url='/editor-api/idle-gifs/'+encodeURIComponent(id)+'/'+view+'?v='+Date.now();try{const res=await fetch(url,{cache:'no-store'});if(!res.ok)return;const blob=await res.blob();const objectUrl=URL.createObjectURL(blob);el.onload=()=>URL.revokeObjectURL(objectUrl);el.onerror=()=>{URL.revokeObjectURL(objectUrl);el.hidden=true;};el.src=objectUrl;el.hidden=false;}catch{} }
+ sel.addEventListener('change',()=>{preview('front');preview('back');});
+ for(const [view,label] of [['front','Front'],['back','Back']]){
+   $('udIdle'+label+'Save').onclick=async()=>{const id=sel.value,file=$('udIdle'+label).files?.[0];if(!id||!file){$('udIdleStatus').textContent='Seleccioná personaje y GIF.';return;}if(file.size>25*1024*1024||file.size<20){$('udIdleStatus').textContent='GIF fuera del límite de 25 MB.';return;}
+     const button=$('udIdle'+label+'Save');button.disabled=true;try{const res=await fetch('/editor-api/idle-gifs/'+encodeURIComponent(id)+'/'+view,{method:'PUT',headers:{'Content-Type':'image/gif'},body:file});const j=await res.json();if(!res.ok)throw Error(j.error||'No se pudo cargar.');$('udIdleStatus').textContent=label+' guardado · '+j.frames+' fotogramas · velocidad ×0.5';await preview(view);}catch(e){$('udIdleStatus').textContent=e.message;}finally{button.disabled=false;}};
+   $('udIdle'+label+'Remove').onclick=async()=>{const id=sel.value;if(!id)return;if(!confirm('¿Quitar este GIF?'))return;const r=await fetch('/editor-api/idle-gifs/'+encodeURIComponent(id)+'/'+view,{method:'DELETE'});if(r.ok){$('udIdleStatus').textContent='GIF quitado. Conservá el PNG original.';await preview(view);}else $('udIdleStatus').textContent='No se pudo quitar.';};
+ }
+ const fileChange=()=>{const el=$('udIdleStatus');el.textContent='';};$('udIdleFront').addEventListener('change',fileChange);$('udIdleBack').addEventListener('change',fileChange);
+ // El catálogo se carga desde una acción explícita de apertura o al iniciar.
+ document.querySelector('[data-view="home"]')?.addEventListener('click',load);load();
+})();
+</script><script defer src="/editor/menu-scenes.js"></script></body>
 </html>

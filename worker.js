@@ -1,3 +1,5 @@
+import { slowGif } from './idle-gif.js';
+import { menuScenesEditorApi } from './menu-scenes.js';
 import { validateDefinition } from "./catalog-validation.js";
 import {generateAICharacter,getAICatalogCounts} from "./ai-character.js";
 import {readFullDraftCatalog,mergePublishedAndDraftCatalog} from "./ai-catalog.js";
@@ -136,6 +138,8 @@ export default {
           error: "Almacenamiento no conectado."
         }, 500);
       }
+
+      if(url.pathname==='/editor-api/menu-scenes'||url.pathname.startsWith('/editor-api/menu-scenes/'))return await menuScenesEditorApi(request,env,url);
 
       // El panel de monitoreo sólo es accesible tras verificar Cloudflare Access.
       if(url.pathname.startsWith('/editor-api/monitor/')){
@@ -356,6 +360,26 @@ export default {
           return privateJson({ok:true,id,width:w,height:h});
         }
         return privateJson({error:'Método no permitido.'},405);
+      }
+
+      // GIF idle opcional por personaje y vista: almacenamiento privado.
+      const idleMatch=url.pathname.match(/^\/editor-api\/idle-gifs\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(front|back)$/);
+      if(idleMatch){
+        if(!env.EDITOR_SPRITES)return privateJson({error:'R2 de sprites no conectado.'},503);
+        const [,entityId,view]=idleMatch,key=`idle-gifs/${entityId}/${view}.gif`;
+        if(request.method==='GET'){
+          const object=await env.EDITOR_SPRITES.get(key);
+          return object?new Response(object.body,{headers:{'Content-Type':'image/gif','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}):privateJson({error:'GIF no cargado.'},404);
+        }
+        if(request.headers.get('Origin')!==url.origin)return privateJson({error:'Origen no autorizado.'},403);
+        if(request.method==='DELETE'){await env.EDITOR_SPRITES.delete(key);await env.EDITOR_SPRITES.put(`idle-gifs/disabled/${entityId}/${view}`,new Uint8Array([1]));return privateJson({ok:true});}
+        if(request.method!=='PUT')return privateJson({error:'Método no permitido.'},405);
+        if(!(request.headers.get('Content-Type')||'').toLowerCase().startsWith('image/gif'))return privateJson({error:'Se requiere un GIF.'},415);
+        const raw=new Uint8Array(await request.arrayBuffer());
+        if(raw.length<20||raw.length>25*1024*1024)return privateJson({error:'GIF fuera del límite de 25 MB.'},413);
+        let processed;try{processed=slowGif(raw,2);}catch(e){return privateJson({error:e.message},400);}
+        await env.EDITOR_SPRITES.put(key,processed.bytes,{httpMetadata:{contentType:'image/gif'}});await env.EDITOR_SPRITES.delete(`idle-gifs/disabled/${entityId}/${view}`);
+        return privateJson({ok:true,entityId,view,frames:processed.frames,speed:0.5});
       }
 
       // Subir imagen original de una entidad.
@@ -653,6 +677,13 @@ if (
         }catch(error){return privateJson({error:'No se pudo generar un borrador válido: '+String(error.message||error).slice(0,300)},422);}
       }
 
+      if(url.pathname==='/editor-api/idle-gif-entities'&&request.method==='GET'){
+        const page=await env.EDITOR_DRAFTS.list({prefix:'catalog-v1:entities:',limit:1000});
+        const drafts=await Promise.all(page.keys.map(k=>env.EDITOR_DRAFTS.get(k.name,'json')));
+        const published=env.PUBLIC_CONTENT?await env.PUBLIC_CONTENT.get('public-v1:current','json'):null;
+        const entries={...(published?.catalog?.entities||{}),...Object.fromEntries(drafts.filter(Boolean).map(e=>[e.id,e]))};
+        return privateJson({ok:true,entries:Object.values(entries).map(e=>({id:e.id,name:e.name})).filter(e=>e.id).sort((a,b)=>a.name.localeCompare(b.name,'es'))});
+      }
       // Catálogo privado de contenido. No ejecuta mecánicas en combate.
       const CATALOG_CATEGORIES = ["effects", "moves", "abilities", "entities", "weathers", "fields", "scenarios", "statuses", "tags", "tutorial", "items"];
       const catalogMatch = url.pathname.match(/^\/editor-api\/catalog\/([a-z]+)(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?$/);
@@ -999,7 +1030,7 @@ if (
           const playlists={};for(const mode of ['lobby','battle'])playlists[mode]=await env.EDITOR_DRAFTS.get('alpha05:music-playlist:'+mode,'json')??current?.musicPlaylists?.[mode]??[];
           const resources=await releaseResources(env,catalog,revision,current||{},TYPES,playlists);
           const uiLayout=await env.EDITOR_DRAFTS.get('alpha04:ui-layout:v1','json')||current?.uiLayout||{};
-          const candidate={ok:true,version:'0.4.0-alpha',revision,publishedAt,types:TYPES,chart,catalog,uiLayout,musicPlaylists:playlists,assets:resources.assets};
+          const candidate={ok:true,version:'1.0.0-alpha',revision,publishedAt,types:TYPES,chart,catalog,uiLayout,musicPlaylists:playlists,assets:resources.assets};
           // Recursos preparados antes del cambio del puntero público.
           await env.PUBLIC_CONTENT.put(`public-v1:snapshot:${revision}`,JSON.stringify(candidate));
           const history=await env.PUBLIC_CONTENT.get('public-v1:history','json');

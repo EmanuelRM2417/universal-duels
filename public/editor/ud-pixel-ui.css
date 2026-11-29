@@ -1,0 +1,25 @@
+/* Universal Duels Alpha 1.0 — capa visual pixel art, sin iconos genéricos. */
+:root{--ud-px-edge:#080b16;--ud-px-light:#667396;--ud-px-face:#222b43;--ud-px-shadow:#0b1022;--ud-px-accent:#b6a4ef}
+:where(button,input,select,textarea,.panel,.card,.badge,.battle-nameplate,.battle-message,.battle-move,.player-card,.entity,.team-slot,.catalog-card,.modal,.studio-nav,.ud-menu-tile){border-radius:0!important}
+:where(button,.studio-nav,.ud-menu-tile){border:2px solid var(--ud-px-edge)!important;box-shadow:inset 2px 2px 0 #ffffff17,inset -2px -2px 0 #0008,3px 3px 0 var(--ud-px-shadow);background-image:linear-gradient(180deg,#ffffff0c 0 24%,transparent 24% 72%,#00000018 72%);transition:filter .12s steps(2,end),translate .12s steps(2,end)!important}
+:where(button,.studio-nav,.ud-menu-tile):hover:not(:disabled){filter:brightness(1.15);border-color:var(--ud-px-light)!important}
+:where(button,.studio-nav,.ud-menu-tile):active:not(:disabled){translate:2px 2px;box-shadow:inset 2px 2px 0 #0008,1px 1px 0 var(--ud-px-shadow)}
+:where(button,input,textarea,select,.panel,.card,.battle-nameplate,.battle-message,.player-card,.ud-team-card,.catalog-card,.modal){outline-offset:2px}
+:where(.panel,.card,.battle-nameplate,.battle-message,.player-card,.ud-team-card,.catalog-card,.modal){box-shadow:inset 2px 2px 0 #ffffff13,4px 4px 0 #080b1699!important;border-width:2px!important;border-style:solid!important}
+:where(input,textarea,select){background:#10172a!important;border:2px solid #455476!important;box-shadow:inset 3px 3px 0 #080b1655;color:#f4f5ff}
+:where(input,textarea,select):focus-visible{outline:2px solid #dcc9ff!important;outline-offset:1px}
+:where(.battle-hp-track,.battle-hp-fill,.ud-team-hp-track,.ud-team-hp-fill){border-radius:0!important}
+:where(img,canvas,.type-icon,.type-medallion){image-rendering:pixelated}
+:where(.ud-team-cards,.roster,.catalog-grid,.catalog-list,.studio-main){scrollbar-color:#697394 #101626;scrollbar-width:thin}
+@media(prefers-reduced-motion:reduce){button,.studio-nav,.ud-menu-tile{transition:none!important}}
+
+/* Separación estructural de Consumibles frente al catálogo de personajes y otras mecánicas. */
+body:has(#udObjectsHost:not([hidden])) #udObjectsHost .catalog-categories,
+body:has(#udObjectsHost:not([hidden])) #udObjectsHost .catalog-navigation,
+body:has(#udObjectsHost:not([hidden])) #udObjectsHost [data-category-nav]{display:none!important}
+
+#udObjectsHost #catalogTabs,#udObjectsHost label[for="catalogCategory"],#udObjectsHost #catalogCategory{display:none!important}
+#udObjectsHost #udCatalogIntro{display:none!important}
+.studio-main .view-heading p{display:none!important}
+
+:where(button,nav,.brand h1,.studio-brand strong,.studio-nav,.ud-team-card h3){font-family:ui-monospace,Consolas,'Lucida Console',monospace!important;letter-spacing:.025em}

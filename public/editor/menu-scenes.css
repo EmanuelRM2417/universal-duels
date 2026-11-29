@@ -1,0 +1,27 @@
+/* Galería panorámica privada: geometría pixel art, imágenes completas sin recortes. */
+#udMenuScenes{max-width:1500px;width:100%;}
+#udMenuScenes .ud-scene-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0 22px}
+#udMenuScenes label{display:flex;flex-direction:column;gap:6px;font-weight:700;min-width:180px}
+#udMenuScenes input[type=text]{width:min(280px,70vw)}
+#udMenuScenes input[type=file]{width:min(360px,80vw)}
+#udMenuScenes .ud-scene-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+#udMenuScenes .ud-scene-card{background:#191b2c;border:3px solid #4a5677;box-shadow:5px 5px 0 #101322;padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0}
+#udMenuScenes .ud-scene-image{padding:0;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border:2px solid #7784ac;background:#0b1524;cursor:zoom-in}
+#udMenuScenes .ud-scene-image img{width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated}
+#udMenuScenes .ud-scene-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#udMenuScenes .ud-scene-name{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+#udMenuScenes .ud-scene-buttons{display:flex;gap:8px;flex-wrap:wrap}
+#udMenuScenes .ud-scene-buttons button{font-size:12px;min-width:85px}
+#udMenuScenes .ud-scene-toggle[aria-pressed=true]{background:#365d50;border-color:#78b591;color:#effff3}
+#udMenuScenes .ud-scene-toggle[aria-pressed=false]{background:#3b4057;border-color:#73798c;color:#d9deee}
+#udSceneFullView{max-width:min(96vw,1450px);max-height:95vh;background:#161b2c;border:4px solid #838fae;color:#fff;padding:14px;box-shadow:7px 7px 0 #0d1120}
+#udSceneFullView::backdrop{background:rgba(0,0,0,.8)}
+#udSceneFullView img{max-width:100%;max-height:78vh;object-fit:contain;image-rendering:pixelated;display:block;margin:10px auto}
+#udSceneFullView header{display:flex;justify-content:space-between;gap:20px;align-items:center}
+#udMenuScenes button:focus-visible,#udSceneFullView button:focus-visible{outline:3px solid #ffe2a1;outline-offset:3px}
+
+#udMenuScenes .ud-scene-file-picker{position:relative;min-width:190px}
+#udMenuScenes .ud-scene-file-picker input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#udMenuScenes .ud-scene-file-button{display:inline-block;width:max-content;background:#343d5d;border:2px solid #8191bd;box-shadow:3px 3px 0 #101322;padding:8px 12px;cursor:pointer;font-weight:700}
+#udMenuScenes .ud-scene-file-picker:focus-within .ud-scene-file-button{outline:3px solid #ffe2a1;outline-offset:2px}
+#udMenuScenes .ud-scene-file-name{max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400}

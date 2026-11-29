@@ -7,7 +7,7 @@ assert.match(html,/data-view="objects"/);
 assert.match(html,/data-studio-view="objects"/);
 assert.match(html,/data-view="item-sprites"/);
 assert.match(html,/data-lab-item-open[^}]*grid-column:1!important;grid-row:1!important/);
-assert.match(html,/function udLabAnimateItem\(e\)[\s\S]*?innerHTML=`<img src="\$\{url\}" alt="">`/);
+assert.match(html,/function udLabAnimateItem\(e\)[\s\S]*?ud-consume-flight/,'sprite se desplaza al consumidor');
 assert.match(html,/if\(conditionType\.value==='going_to_switch'\)conditionSubject\.value='target'/,'condición evalúa objetivo de forma predeterminada');
 assert.match(html,/if\(type\.value==='going_to_switch'\)subject\.value='target'/,'condición adicional evalúa objetivo de forma predeterminada');
 assert.doesNotMatch(html,/conditionSubject\.hidden=\[[^\]]*going_to_switch/,'selector del destinatario de la condición visible');
