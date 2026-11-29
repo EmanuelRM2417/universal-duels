@@ -34,40 +34,29 @@ async function verifyEditorAccess(request, env) {
   try {
     const token = request.headers.get("Cf-Access-Jwt-Assertion");
 
-    if (
-      !token ||
-      !env.ACCESS_TEAM_DOMAIN ||
-      !env.ACCESS_AUD ||
-      !env.EDITOR_EMAIL
-    ) {
+    if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
       return null;
     }
 
     const teamDomain = env.ACCESS_TEAM_DOMAIN
       .replace(/^https?:\/\//, "")
       .replace(/\/+$/, "");
-
     const issuer = `https://${teamDomain}`;
 
-    let keys=accessKeySets.get(issuer);
-    if(!keys){keys=createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));accessKeySets.set(issuer,keys);}
+    let keys = accessKeySets.get(issuer);
+    if (!keys) {
+      keys = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
+      accessKeySets.set(issuer, keys);
+    }
 
+    // Cloudflare Access applies the application's allow policies before
+    // issuing a JWT. Verify its signature, issuer and audience here, but
+    // do not restrict access again to a single, hard-coded editor email.
     const { payload } = await jwtVerify(token, keys, {
       issuer,
       audience: env.ACCESS_AUD
     });
-
-    const authorizedEmail = env.EDITOR_EMAIL
-      .trim()
-      .toLowerCase();
-
-    const tokenEmail = String(payload.email || "")
-      .trim()
-      .toLowerCase();
-
-    if (!tokenEmail || tokenEmail !== authorizedEmail) {
-      return null;
-    }
+    if (!String(payload.email || "").trim()) return null;
 
     return payload;
   } catch {
