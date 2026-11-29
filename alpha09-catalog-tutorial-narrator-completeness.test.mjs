@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const cat=read('./public/catalog.html'),tut=read('./public/tutorial.html'),practice=read('./public/practice.html'),main=read('./public/index.html'),format=read('./public/narrator-templates.js');
 assert.match(cat,/role="tab"[^>]*>Personajes<\/button>/,'Catálogo: pestaña Personajes');
-assert.match(cat,/role="tab"[^>]*>Objetos<\/button>/,'Catálogo: pestaña Objetos');
+assert.match(cat,/role="tab"[^>]*>Consumibles<\/button>/,'Catálogo: pestaña Consumibles');
 assert.match(cat,/data\.catalog\[cat\]/,'Catálogo: búsqueda por colección');
 assert.match(cat,/api\/item-sprites/,'Catálogo: imagen de consumible');
 assert.match(cat,/ud-catalog-tab-viewed/,'Catálogo: seguimiento de las dos pestañas en tutorial');

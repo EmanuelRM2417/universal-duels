@@ -40,7 +40,9 @@ response=await auth('/api/auth/teams');assert.deepEqual((await response.json()).
 response=await auth('/api/auth/nick','POST',{nick:'Otro Jugador'});assert.equal(response.status,200);assert.equal((await response.json()).user.id,'ab12cd34');
 assert.deepEqual((await (await auth('/api/auth/teams')).json()).teams,teams,'Changing nickname preserves teams');
 response=await auth('/api/auth/nick','POST',{nick:'X'});assert.equal(response.status,400);
-response=await auth('/api/auth/teams','POST',{teams:[{name:'Mal',ids:['a']}]});assert.equal(response.status,400);
+response=await auth('/api/auth/teams','POST',{teams:[{name:'Incompleto',ids:['a',null,null],items:['c1']}]});assert.equal(response.status,200,'Se permite guardar un equipo incompleto para editarlo después');
+response=await auth('/api/auth/teams','POST',{teams:[{name:'Vacío',ids:[],items:[]}]});assert.equal(response.status,400,'No se permiten equipos vacíos');
+response=await auth('/api/auth/teams','POST',{teams:Array.from({length:6},(_,i)=>({name:'equipo'+i,ids:['a']}))});assert.equal(response.status,400,'El máximo por cuenta es cinco');
 const guest=await authRoute(new Request('https://universalduels.com/api/auth/teams'),env,new URL('https://universalduels.com/api/auth/teams'));assert.equal(guest.status,401);
 const denied=await worker.fetch(new Request('https://universalduels.com/api/internal-monitor/summary'),{...env,UD_MONITOR_SECRET:'a'.repeat(40)});
 assert.equal(denied.status,403,'Private monitoring must reject unsigned public requests');
