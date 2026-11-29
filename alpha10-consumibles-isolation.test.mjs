@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('./public/editor/index.html',import.meta.url),'utf8');
+assert.match(html,/document\.body\.classList\.toggle\('ud-objects-mode',view==='objects'\)/);
+assert.match(html,/body\.ud-objects-mode #catalogTabs/);
+assert.match(html,/body\.ud-objects-mode #catalogCategory/);
+assert.match(html,/document\.getElementById\('catalogHeading'\)\.textContent='Consumibles'/);
+assert.match(html,/document\.getElementById\('udCatalogIntro'\)\.textContent=''/);
+assert.match(html,/document\.getElementById\('udObjectsHost'\)\.append\(document\.getElementById\('udCatalogSharedPanel'\)\)/);
+console.log('Consumibles: sección y navegación visual independientes');
