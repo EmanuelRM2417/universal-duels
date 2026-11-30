@@ -2,7 +2,7 @@
 export const EVENTS = ['on_enter','on_death','on_enemy_ko','on_survive','turn_start','turn_end','round_end','on_attack','on_hit','on_miss','on_damage_taken','on_receive_attack','on_dodge','on_ally_ko','manual','manual_doubles','on_status','on_condition','on_status_applied'];
 export const CONDITIONS = ['always','hp_below','hp_above','hp_full','weather_is','field_is','scenario_is','has_status','enemy_defeated','has_type','was_hit_by_type','received_move_type','received_move_category','stat_below','streak_count','in_doubles','going_to_switch','first_turn_in_field'];
 export const TARGETS = ['self','target','attacker','ally','ally_team','enemy_team','all','all_active','enemy_direct','enemy_inverse'];
-export const ACTIONS = ['damage','heal','resurrect','stat_change','clear_stat_changes','block_stat_changes','apply_status','remove_status','apply_effect','remove_effect','set_weather','set_field','set_scenario','environment_immunity','prevent_environment','suppress_abilities','restrict_moves','modify_active_cooldowns','cooldown_on_use','heal_from_damage','damage_from_damage','heal_from_received_damage','damage_from_received_damage','immunity','damage_multiplier','adjust_received_damage','switch_character','survive','modify_move_power','modify_move_accuracy','modify_move_critical','final_damage','block_status','effect_immunity','force_miss','do_nothing','attack','block_items','swap_positions','heal_over_time','move_first','move_last'];
+export const ACTIONS = ['damage','heal','resurrect','stat_change','clear_stat_changes','block_stat_changes','apply_status','remove_status','apply_effect','remove_effect','set_weather','set_field','set_scenario','environment_immunity','prevent_environment','suppress_abilities','restrict_moves','modify_active_cooldowns','cooldown_on_use','heal_from_damage','damage_from_damage','heal_from_received_damage','damage_from_received_damage','immunity','damage_multiplier','adjust_received_damage','switch_character','survive','modify_move_power','modify_move_accuracy','modify_move_critical','final_damage','block_status','effect_immunity','force_miss','do_nothing','attack','block_items','swap_positions','heal_over_time','move_first','move_last','roulette','effect_group','prevent_moving'];
 const TYPES = ['fuego','planta','roca','hielo','rayo','metal','guerra','mente','encanto','espectro','divinidad','luz','oscuridad','viento','dragon','agua','veneno','tecnologia','agilidad','valor'];
 const ATTACK_TYPES=[...TYPES,'neutral'];
 const STATS = ['attack','defense','specialAttack','specialDefense','speed','accuracy','evasion','criticalChance'];
@@ -26,7 +26,8 @@ function condition(c, prefix){
  if(['has_type','was_hit_by_type','received_move_type'].includes(c.type) && !TYPES.includes(c.value)) fail(prefix+': tipo desconocido.');
  if(c.type==='received_move_category' && !['physical','special','status'].includes(c.value)) fail(prefix+': clase del movimiento recibido inválida.');
 }
-export function validateRules(definition,category){
+export function validateRules(definition,category,depth=0){
+ if(depth>5)fail("Los grupos de efectos tienen un máximo de 5 niveles anidados.");
  if(!Array.isArray(definition.rules)) fail('La lista de reglas debe ser una lista (puede estar vacía).');
  if(definition.rules.length>100) fail('Máximo 100 reglas por elemento.');
  for(const [i,r] of definition.rules.entries()){
@@ -58,8 +59,15 @@ export function validateRules(definition,category){
   if(r.streakEffectMode!==undefined&&!['normal','per_turn'].includes(r.streakEffectMode))fail(at+': modo de racha no válido.');
   if(!within(r.chance,0,100)) fail(at+': probabilidad obligatoria de 0 a 100 %.');
   if(!Number.isInteger(r.duration)||r.duration<0||r.duration>9999) fail(at+': duración entera obligatoria de 0 a 9999.');
+  if(r.delayTurns!==undefined&&(!Number.isInteger(r.delayTurns)||r.delayTurns<0||r.delayTurns>9999))fail(at+': Retrasar debe indicar un número entero de 0 a 9999 turnos.');
   if(!Number.isInteger(r.limit)||r.limit<0||r.limit>9999) fail(at+': límite entero obligatorio de 0 a 9999.');
   const a=r.action, v=a.value;
+  if(a.type==='prevent_moving'&&(r.target!=='self'||r.duration<1))fail(at+': Impedir moverse es una configuración del usuario y requiere duración positiva y objetivo Usuario.');
+  if(a.type==='roulette'||a.type==='effect_group'){
+    if(!Array.isArray(a.rules)||a.rules.length<1||a.rules.length>20)fail(at+': Ruleta/Grupo requiere de 1 a 20 efectos configurados.');
+    for(const sub of a.rules)if(sub.event!=='manual')fail(at+': los efectos internos heredan el momento de activación del grupo y deben ser manuales.');
+    validateRules({rules:a.rules},'moves',depth+1);
+  }
   if(['damage','heal','resurrect'].includes(a.type) && !(v!==''&&within(Number(v),0,100))) fail(at+': el porcentaje debe estar entre 0 y 100.');
   if(['heal_from_damage','damage_from_damage','heal_from_received_damage','damage_from_received_damage'].includes(a.type) && !(v!==''&&within(Number(v),0,1000))) fail(at+': el porcentaje del daño infligido debe estar entre 0 y 1000.');
   if(a.type==='modify_move_power'&&['perStack','perRound'].some(k=>a[k]!==undefined&&(!Number.isFinite(Number(a[k]))||Math.abs(Number(a[k]))>5000)))fail(at+': incremento de racha por acumulación o ronda debe estar entre -5000 y 5000.');
@@ -136,6 +144,7 @@ export function validateDefinition(category,d){
   for(const k of ['hp','attack','defense','specialAttack','specialDefense','speed']){const max=k==='hp'?1000:200;if(!Number.isInteger(d[k])||d[k]<0||d[k]>max)fail('Entidad: estadística inválida '+k+'.');} if(['attack','defense','specialAttack','specialDefense','speed'].reduce((a,k)=>a+d[k],0)>1000)fail('Entidad: las cinco estadísticas base no pueden superar 1000 en total.');
   if(!Array.isArray(d.moveIds)||d.moveIds.length!==3||new Set([...d.moveIds,d.uniqueMoveId]).size!==4||![...d.moveIds,d.uniqueMoveId,d.globalAbilityId,d.uniqueAbilityId].every(slug))fail('Entidad: tres ataques globales, uno exclusivo y dos habilidades con IDs válidos.');
   if(d.spriteId&&!slug(d.spriteId))fail('Entidad: sprite ID inválido.');
+  if(d.idleGifSpeed!==undefined&&(!within(d.idleGifSpeed,0.1,4)))fail('Entidad: velocidad del GIF entre ×0.1 y ×4.');
  }
  if(category==='statuses'){if(!Number.isInteger(d.duration))fail('Estado: duración entera obligatoria.');const f=d.typeFilter||{mode:'all',types:[]};if(!['all','include','exclude'].includes(f.mode)||!Array.isArray(f.types)||f.types.some(t=>!TYPES.includes(t)))fail('Estado: filtro de tipos inválido.');if(f.mode!=='all'&&!f.types.length)fail('Estado: seleccioná al menos un tipo para incluir/excluir.');if(f.mode==='all'&&f.types.length)fail('Estado: Todos no lleva tipos seleccionados.');if(d.visualColor!==undefined&&!/^#[0-9a-f]{6}$/i.test(d.visualColor))fail('Estado: color visual debe ser hexadecimal #RRGGBB.');if(d.visualOpacity!==undefined&&!within(d.visualOpacity,0,100))fail('Estado: opacidad visual debe estar entre 0 y 100 %.');}
  if(ENV_CATS.includes(category)){

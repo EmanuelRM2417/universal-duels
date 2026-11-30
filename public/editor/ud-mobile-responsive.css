@@ -1,0 +1,51 @@
+/* Alpha 1.0: Editor móvil. UI only: publishing, catalog and validation unchanged. */
+@media (max-width: 900px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { min-width: 0; overflow-x: hidden; }
+  .studio-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 11px; }
+  .studio-brand { flex: 1 1 145px; min-width: 0; gap: 8px; }
+  .studio-brand .studio-mark { width: 42px; height: 42px; flex: none; }
+  .studio-brand strong { display: block; font-size: 11px; letter-spacing: .04em; }
+  .studio-brand small { display: block; font-size: 10px; }
+  .studio-header-actions { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+  #publishPatchStatus { display: none; }
+  #publishAlpha { margin: 0; min-height: 38px; padding: 7px 9px; font-size: 11px; line-height: 1.2; }
+  .studio-shell { min-width: 0; display: flex; flex-direction: column; }
+  .studio-sidebar { box-sizing: border-box; width: 100%; max-width: 100vw; min-height: 0; max-height: none; display: flex; flex-direction: row; align-items: stretch; flex-wrap: nowrap; gap: 6px; padding: 7px 9px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .studio-sidebar .nav-caption { display: none; }
+  .studio-sidebar .studio-nav { flex: 0 0 auto; width: auto; min-width: max-content; max-width: 210px; min-height: 41px; margin: 0; padding: 8px 10px; font-size: 11px; white-space: nowrap; }
+  .studio-main { width: 100%; max-width: 100%; min-width: 0; padding: 13px 11px; }
+  .studio-main .view-heading { margin-bottom: 12px; }
+  .studio-main .view-heading h1 { font-size: clamp(21px,5vw,27px); line-height: 1.2; }
+  .studio-main .view-heading p { font-size: 13px; }
+  .studio-main .panel, .studio-main .detail-section { min-width: 0; max-width: 100%; padding: clamp(10px,2.5vw,17px); }
+  .studio-main .row, .studio-main .toolbar { max-width: 100%; flex-wrap: wrap; }
+  .studio-main input, .studio-main select, .studio-main textarea { min-width: 0; max-width: 100%; }
+  .studio-main button, .studio-main input, .studio-main select, .studio-main textarea { touch-action: manipulation; }
+  .studio-main pre, .studio-main code { overflow-wrap: anywhere; }
+  .studio-main table { max-width: 100%; }
+  .studio-main .type-panel { max-width: 100%; overflow-x: auto; }
+  .studio-main .type-chart-table, .studio-main .type-summary-table { width: max-content; max-width: none; }
+  .studio-main .catalog-panel { overflow: visible; }
+  .studio-main .catalog-toolbar, .studio-main #catalogTabs, .studio-main .catalog-filter-row { max-width: 100%; flex-wrap: wrap; }
+  .studio-main #udCatalogHost { min-width: 0; max-width: 100%; }
+  .studio-main .ud-mechanic-combo-list { width: min(370px, calc(100vw - 38px)); max-width: calc(100vw - 38px); }
+  .studio-main .ud-top-save-bar { width: 100%; max-width: 100%; margin: 6px 0; flex-wrap: wrap; }
+  .studio-main .sprite-grid { grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); }
+  .studio-main .sprite-box { min-width: 0; }
+  .studio-main canvas, .studio-main img, .studio-main iframe { max-width: 100%; }
+  #udNarratorStudio .ud-narrator-library { min-height: 0; max-height: 55dvh; }
+}
+@media (max-width: 520px) {
+  .studio-header { flex-wrap: nowrap; }
+  .studio-brand { flex: 1 1 110px; }
+  .studio-brand .studio-mark { width: 34px; height: 34px; }
+  .studio-header-actions { flex: 0 0 auto; }
+  #publishAlpha { max-width: 104px; font-size: 10px; }
+  .studio-main { padding: 11px 9px; }
+  .studio-main .view-heading h1 { font-size: 22px; }
+  .studio-main .panel, .studio-main .detail-section { padding: 10px; }
+  .studio-main .sprite-grid { grid-template-columns: minmax(0,1fr); }
+  .studio-main #udNarratorStudio .ud-narrator-toolbar { grid-template-columns: minmax(0,1fr); }
+  .studio-main #udNarratorStudio .ud-narrator-library { grid-template-columns: minmax(0,1fr); }
+}

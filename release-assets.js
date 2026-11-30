@@ -1,9 +1,10 @@
+import { slowGif } from './idle-gif.js';
 // Pure R2 release resource handler: no Cloudflare-specific imports.
 // Build a versioned, immutable asset manifest. Unchanged bytes keep their old R2
 // object path, so small content patches don't re-upload the whole art collection.
 export async function releaseResources(env,catalog,revision,previous={},types=[],playlists={}){
   if(!env.EDITOR_SPRITES)throw Error('Almacenamiento de sprites sin conectar.');
-  const r2=env.EDITOR_SPRITES,assets={sprites:{},idleGifs:{},itemSprites:{},environment:{},typeIcons:{},audio:{},tutorialImages:{}},pending=[];
+  const r2=env.EDITOR_SPRITES,assets={sprites:{},idleGifs:{},itemSprites:{},environment:{},typeIcons:{},audio:{},tutorialImages:{}},pending=[],pendingGifs=[];
   const choose=async(src,dest,oldPath,required)=>{
     const draft=await r2.head(src),old=oldPath?await r2.head(oldPath):null;
     if(draft&&old&&draft.etag&&old.etag&&draft.etag===old.etag)return oldPath;
@@ -21,8 +22,23 @@ export async function releaseResources(env,catalog,revision,previous={},types=[]
     // Explicit deletion prevents a prior publication from silently reviving the GIF.
     if(await r2.head(`idle-gifs/disabled/${entityId}/${view}`))continue;
     const oldPath=previous.assets?.idleGifs?.[id]||null;
-    const path=await choose(`idle-gifs/${id}.gif`,`published/${revision}/idle-gifs/${id}.gif`,oldPath,false);
-    if(path)assets.idleGifs[id]=path;
+    const speed=Number(catalog.entities[entityId]?.definition?.idleGifSpeed??0.5);
+    const source=`idle-gifs/${id}.gif`,dest=`published/${revision}/idle-gifs/${id}.gif`;
+    if(Math.abs(speed-0.5)<0.00001){
+      // Legacy GIF files are stored at ×0.5 and remain byte-identical.
+      const path=await choose(source,dest,oldPath,false);
+      if(path)assets.idleGifs[id]=path;
+    }else{
+      const draft=await r2.head(source),old=oldPath?await r2.head(oldPath):null;
+      if(draft){
+        if(old?.customMetadata?.udGifSource===draft.etag&&Number(old?.customMetadata?.udGifSpeed)===speed)assets.idleGifs[id]=oldPath;
+        else{assets.idleGifs[id]=dest;pendingGifs.push({src:source,dst:dest,factor:0.5/speed,etag:draft.etag,speed});}
+      }else if(old){
+        const previousSpeed=Number(previous.catalog?.entities?.[entityId]?.definition?.idleGifSpeed??0.5);
+        assets.idleGifs[id]=dest;
+        pendingGifs.push({src:oldPath,dst:dest,factor:previousSpeed/speed,etag:'legacy',speed});
+      }
+    }
   }
   for(const id of new Set(Object.values(catalog.items||{}).map(e=>e?.definition?.spriteId).filter(Boolean))){
     const oldPath=previous.assets?.itemSprites?.[id]||null;
@@ -70,5 +86,10 @@ export async function releaseResources(env,catalog,revision,previous={},types=[]
     if(!obj)throw Error('El recurso desapareció antes de publicar: '+src);
     await r2.put(dst,obj.body,{httpMetadata:obj.httpMetadata,customMetadata:obj.customMetadata});
   }
-  return {assets,copied:pending.length,reused:Object.keys(assets.sprites).length+Object.keys(assets.idleGifs).length+Object.keys(assets.itemSprites).length+Object.keys(assets.environment).length+Object.keys(assets.typeIcons).length+Object.keys(assets.tutorialImages).length+Object.keys(assets.audio).length-pending.length};
+  for(const gif of pendingGifs){
+    const obj=await r2.get(gif.src);if(!obj)throw Error('GIF desapareció antes de publicar: '+gif.src);
+    const processed=slowGif(await obj.arrayBuffer(),gif.factor);
+    await r2.put(gif.dst,processed.bytes,{httpMetadata:{contentType:'image/gif'},customMetadata:{udGifSource:gif.etag,udGifSpeed:String(gif.speed)}});
+  }
+  return {assets,copied:pending.length+pendingGifs.length,reused:Object.keys(assets.sprites).length+Object.keys(assets.idleGifs).length+Object.keys(assets.itemSprites).length+Object.keys(assets.environment).length+Object.keys(assets.typeIcons).length+Object.keys(assets.tutorialImages).length+Object.keys(assets.audio).length-pending.length-pendingGifs.length};
 }

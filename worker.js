@@ -12,6 +12,11 @@ import {releaseResources} from "./release-assets.js";
 
 import { createRemoteJWKSet, jwtVerify } from "jose";
 const accessKeySets=new Map(); // Reuse fetched Access JWKS inside a warm Worker isolate.
+// Bounded transformed-GIF cache (only for private, verified Access users).
+// ETags ensure an overwritten GIF never serves obsolete transformed bytes.
+const resizedGifCache=new Map();let resizedGifBytes=0;
+function cachedResizedGif(key,etag){const full=key+'|'+etag,hit=resizedGifCache.get(full);if(hit){resizedGifCache.delete(full);resizedGifCache.set(full,hit);}return hit||null;}
+function saveResizedGif(key,etag,bytes){if(bytes.byteLength>2*1024*1024)return;const full=key+'|'+etag;const existing=resizedGifCache.get(full);if(existing){resizedGifBytes-=existing.byteLength;resizedGifCache.delete(full);}resizedGifCache.set(full,bytes);resizedGifBytes+=bytes.byteLength;while(resizedGifBytes>8*1024*1024||resizedGifCache.size>12){const first=resizedGifCache.keys().next().value;resizedGifBytes-=resizedGifCache.get(first).byteLength;resizedGifCache.delete(first);}}
 
 // Respuestas JSON.
 const cors = {
@@ -75,19 +80,27 @@ const privateJson = (data, status = 200) =>
   });
 
 const RELEASE_CATEGORIES=['effects','moves','abilities','entities','weathers','fields','scenarios','statuses','tags','tutorial','items'];
-async function candidateFromDrafts(env){
-  const catalog={};
-  for(const category of RELEASE_CATEGORIES){
-    const prefix=`catalog-v1:${category}:`;const entries=[];let cursor, pages=0;
-    do {
+export async function candidateFromDrafts(env){
+  // Independent draft categories can be read in parallel. Small bounded batches
+  // avoid serial KV round-trips without saturating the Worker with 11 large scans.
+  async function readCategory(category){
+    const prefix=`catalog-v1:${category}:`,entries=[];let cursor,pages=0;
+    do{
       if(++pages>100)throw Error('Hay demasiadas páginas de catálogo para preparar el parche.');
       const page=await env.EDITOR_DRAFTS.list({prefix,limit:1000,...(cursor?{cursor}:{})});
       const values=await Promise.all(page.keys.map(k=>env.EDITOR_DRAFTS.get(k.name,'json')));
       entries.push(...values.filter(Boolean));cursor=page.list_complete?undefined:page.cursor;
     }while(cursor);
-    catalog[category]=Object.fromEntries(entries.map(e=>[e.id,e]));
+    return [category,Object.fromEntries(entries.map(e=>[e.id,e]))];
   }
-  const chartDraft=await env.EDITOR_DRAFTS.get('type-chart-draft','json');
+  const catalog={};
+  // Start chart read in parallel with category discovery.
+  const chartPending=env.EDITOR_DRAFTS.get('type-chart-draft','json');
+  for(let offset=0;offset<RELEASE_CATEGORIES.length;offset+=3){
+    const batch=await Promise.all(RELEASE_CATEGORIES.slice(offset,offset+3).map(readCategory));
+    for(const [category,entries] of batch)catalog[category]=entries;
+  }
+  const chartDraft=await chartPending;
   return {catalog,chart:chartDraft?.chart||chartDraft};
 }
 async function releaseRegression(env,catalog,chart){
@@ -351,6 +364,22 @@ export default {
         return privateJson({error:'Método no permitido.'},405);
       }
 
+      // Velocidad individual editable sin volver a subir el GIF.
+      const idleSpeedMatch=url.pathname.match(/^\/editor-api\/idle-gif-speed\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+      if(idleSpeedMatch){
+        const id=idleSpeedMatch[1],key='catalog-v1:entities:'+id;
+        const draft=await env.EDITOR_DRAFTS.get(key,'json');
+        const published=!draft&&env.PUBLIC_CONTENT?await env.PUBLIC_CONTENT.get('public-v1:current','json'):null;
+        const entry=draft||published?.catalog?.entities?.[id];
+        if(!entry)return privateJson({error:'Personaje inexistente.'},404);
+        if(request.method==='GET')return privateJson({ok:true,speed:Number(entry.definition?.idleGifSpeed??0.5)});
+        if(request.method!=='PUT')return privateJson({error:'Método no permitido.'},405);
+        if(request.headers.get('Origin')!==url.origin)return privateJson({error:'Origen no autorizado.'},403);
+        const payload=await request.json().catch(()=>({}));const speed=Number(payload.speed);
+        if(!Number.isFinite(speed)||speed<0.1||speed>4)return privateJson({error:'Velocidad entre ×0.1 y ×4.'},422);
+        await env.EDITOR_DRAFTS.put(key,JSON.stringify({...entry,definition:{...entry.definition,idleGifSpeed:speed}}));
+        return privateJson({ok:true,speed});
+      }
       // GIF idle opcional por personaje y vista: almacenamiento privado.
       const idleMatch=url.pathname.match(/^\/editor-api\/idle-gifs\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(front|back)$/);
       if(idleMatch){
@@ -358,7 +387,16 @@ export default {
         const [,entityId,view]=idleMatch,key=`idle-gifs/${entityId}/${view}.gif`;
         if(request.method==='GET'){
           const object=await env.EDITOR_SPRITES.get(key);
-          return object?new Response(object.body,{headers:{'Content-Type':'image/gif','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}):privateJson({error:'GIF no cargado.'},404);
+          if(!object)return privateJson({error:'GIF no cargado.'},404);
+          const speed=Number(url.searchParams.get('speed')||0.5);
+          if(!Number.isFinite(speed)||speed<0.1||speed>4)return privateJson({error:'Velocidad inválida.'},422);
+          const headers={'Content-Type':'image/gif','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+          // Uploaded GIFs are already normalized to x0.5; avoid a full decode/encode.
+          if(speed===0.5)return new Response(object.body,{headers});
+          const cacheKey=key+'|'+speed,etag=object.httpEtag||object.etag||'';
+          let bytes=etag?cachedResizedGif(cacheKey,etag):null;
+          if(!bytes){const processed=slowGif(await object.arrayBuffer(),0.5/speed);bytes=processed.bytes;if(etag)saveResizedGif(cacheKey,etag,bytes);}
+          return new Response(bytes,{headers});
         }
         if(request.headers.get('Origin')!==url.origin)return privateJson({error:'Origen no autorizado.'},403);
         if(request.method==='DELETE'){await env.EDITOR_SPRITES.delete(key);await env.EDITOR_SPRITES.put(`idle-gifs/disabled/${entityId}/${view}`,new Uint8Array([1]));return privateJson({ok:true});}

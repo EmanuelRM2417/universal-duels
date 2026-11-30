@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {validateDefinition} from './catalog-validation.js';
+import {releaseResources} from './release-assets.js';
+import {slowGif} from './idle-gif.js';
+const rule=(action,target='self',duration=0,delayTurns=0)=>({event:'manual',target,action,chance:100,duration,delayTurns,limit:0,condition:{type:'always',value:''},conditions:[],operator:'AND',negate:false});
+const r=rule({type:'roulette',rules:[rule({type:'heal',value:30}),rule({type:'effect_group',rules:[rule({type:'heal',value:10}),rule({type:'stat_change',stat:'speed',value:1})]})]},'self',0,3);
+const def={kind:'global',type:'agua',category:'status',targeting:'self',power:0,accuracy:0,criticalChance:0,priority:0,cooldown:0,rules:[r,rule({type:'prevent_moving'},'self',1)]};
+assert.doesNotThrow(()=>validateDefinition('moves',def),'ruleta, grupo, retraso y bloqueo validan');
+assert.throws(()=>validateDefinition('moves',{...def,rules:[{...r,delayTurns:-1}]}),/Retrasar/);
+assert.throws(()=>validateDefinition('moves',{...def,rules:[rule({type:'prevent_moving'},'target',1)]}),/Usuario/);
+assert.throws(()=>validateDefinition('moves',{...def,rules:[rule({type:'roulette',rules:[]})]}),/Ruleta/);
+const entityDef={types:['agua'],hp:500,attack:100,defense:100,specialAttack:100,specialDefense:100,speed:100,moveIds:['one','two','three'],uniqueMoveId:'four',globalAbilityId:'ab-one',uniqueAbilityId:'ab-two',idleGifSpeed:1,rules:[]};
+assert.doesNotThrow(()=>validateDefinition('entities',entityDef));
+assert.throws(()=>validateDefinition('entities',{...entityDef,idleGifSpeed:0.01}),/GIF/);
+const input=Uint8Array.from(Buffer.from('R0lGODlhBAAEAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJDAAAACwAAAAABAAEAAAICQABCBxIsCCAgAAh+QQJEgAAACwAAAAABAAEAIEA/wAAAAAAAAAAAAAICQABCBxIsCCAgAAh+QQJGQAAACwAAAAABAAEAIEAAP8AAAAAAAAAAAAICQABCBxIsCCAgAA7','base64'));
+const canonical=slowGif(input,2).bytes;
+const store=new Map([['drafts/dragon.png',{body:new Uint8Array([1,2,3]),meta:{}}],['idle-gifs/dragon/front.gif',{body:canonical,meta:{}}]]);
+const env={EDITOR_SPRITES:{head:async k=>store.has(k)?{etag:k,customMetadata:store.get(k).meta}:null,get:async k=>{const e=store.get(k);return e?{body:e.body,httpMetadata:{contentType:'image/gif'},arrayBuffer:async()=>e.body.buffer.slice(e.body.byteOffset,e.body.byteOffset+e.body.byteLength)}:null;},put:async(k,b,meta={})=>{const buf=b instanceof Uint8Array?b:new Uint8Array(b);store.set(k,{body:buf,meta:meta.customMetadata||{}});}}};
+function durations(a){const out=[];for(let i=0;i<a.length-6;i++)if(a[i]===33&&a[i+1]===249&&a[i+2]===4)out.push(a[i+4]|(a[i+5]<<8));return out;}
+const catalog={entities:{dragon:{id:'dragon',name:'Dragón',definition:{spriteId:'dragon',idleGifSpeed:1}}}};
+const release=await releaseResources(env,catalog,'speed-test',{},[],{});
+const path=release.assets.idleGifs['dragon/front'];assert.ok(path,'published asset path');
+assert.deepEqual(durations(store.get(path).body),[12,18,25],'x1 speed uses original delay, while x0.5 is canonical source');
+const next=await releaseResources(env,catalog,'speed-test-2',{assets:release.assets},[],{});
+assert.equal(next.assets.idleGifs['dragon/front'],path,'same speed and same GIF reuse the published asset');
+assert.equal(next.copied,1,'unchanged GIF reuses asset; only mock sprite with path-based ETag gets copied');
+console.log('Alpha 1.0: editor valida ruleta, grupo, retardo y bloqueo; GIF configurable y publicado a velocidad real: OK');

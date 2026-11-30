@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const load = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
+const html = load('public/editor/index.html');
+const css = load('public/editor/ud-mobile-responsive.css');
+assert.match(html, /href="\/editor\/ud-mobile-responsive\.css"/, 'CSS móvil editor enlazado');
+assert.match(css, /\.studio-sidebar/, 'navegacion del editor responsive');
+assert.match(css, /overflow-x:\s*auto/, 'navegacion con scroll horizontal');
+assert.match(css, /\.studio-header/, 'cabecera responsive');
+assert.match(css, /#publishAlpha/, 'botón publicar accesible');
+assert.match(css, /\.type-panel/, 'tabla de tipos contenida');
+assert.match(css, /#udCatalogHost/, 'catalogo responsive');
+assert.match(css, /\.ud-mechanic-combo-list/, 'menús de efectos con ancho seguro');
+console.log('Alpha 1.0: reglas móviles del Editor presentes.');

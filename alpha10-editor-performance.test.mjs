@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read=f=>fs.readFileSync(new URL(f,import.meta.url),'utf8');
+const html=read('./public/editor/index.html'),worker=read('./worker.js'),sprite=read('./public/sprite-renderer.js');
+for(const snippet of ['function rebuildReferenceIndex','function catalogSearchText','function fetchCatalogCategory','function invalidateCategory','function filterCatalog','catalogList.addEventListener(\'click\'','refreshReferences(catalogCategory.value)'])assert.ok(html.includes(snippet),`missing ${snippet}`);
+assert.match(html,/catalogFilterTimer=setTimeout\(filterCatalog,85\)/);
+assert.match(worker,/if\(speed===0\.5\)return new Response\(object\.body/);
+assert.match(worker,/resizedGifBytes>8\*1024\*1024/);
+assert.match(worker,/resizedGifCache\.size>12/);
+assert.match(sprite,/MAX_DECODED_SPRITES = 24/);
+assert.ok(fs.statSync(new URL('./public/assets/universal-duels-logo.webp',import.meta.url)).size < fs.statSync(new URL('./public/assets/universal-duels-logo.png',import.meta.url)).size/10);
+console.log('Editor: índices, peticiones deduplicadas, invalidación, GIF y memoria acotada: OK');
