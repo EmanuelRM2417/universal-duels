@@ -1,0 +1,294 @@
+/* Universal Duels Alpha 1.0 — mobile layout, without altering battle logic.
+   Loaded after legacy styles to avoid viewport-specific regressions on desktop. */
+@media (max-width: 900px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { min-width: 0; }
+  .wrap, .panel, .grid2, .team-layout, .ud-team-chooser, .ud-chooser-dialog {
+    min-width: 0;
+  }
+  .wrap { width: 100%; max-width: 100%; padding: 12px; }
+  .panel { padding: clamp(10px, 2.6vw, 18px); }
+  input, select, textarea, button { max-width: 100%; }
+  input, select, textarea { min-width: 0; }
+  button, select { touch-action: manipulation; }
+  .battle-modal { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .battle-modal-card { width: min(100%, 820px); max-height: min(94dvh, 100%); padding: 12px; overscroll-behavior: contain; }
+  .battle-modal-card header { position: sticky; top: -12px; z-index: 4; padding: 7px 0; background: #202337; }
+  .target-grid { gap: 6px; margin: 8px 0; }
+  .target-card { min-width: 0; min-height: 72px; }
+  .ud-embedded-overlay, #udEmbeddedOverlay { inset: 0 !important; border: 0 !important; border-radius: 0 !important; }
+  .ud-embedded-overlay iframe, #udEmbeddedOverlay iframe { display: block; width: 100%; flex: 1; min-height: 0; }
+
+  /* Team Builder / lobby: real flexible columns, no clipped cards. */
+  #teamBuilder .ud-team-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #teamBuilder .ud-team-top button { width: auto; }
+  #teamBuilder .ud-team-tools { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  #teamBuilder .ud-team-tools input { flex: 1 1 200px; min-width: 0; }
+  #teamBuilder .ud-team-tools button { flex: 0 1 auto; }
+  #lobby .grid2, #lobby .team-layout { grid-template-columns: minmax(0, 1fr); }
+  #lobby .players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ud-chooser-dialog { width: min(100%, 1140px); padding: 9px; max-height: 96dvh; }
+  .ud-chooser-card { padding: 7px; }
+  .ud-chooser-top { flex-wrap: wrap; }
+  .ud-chooser-overlay { padding: 7px; }
+  .ud-chooser-picker { height: 96dvh; }
+
+  /* Catalog: controls remain visible and type popover stays in viewport. */
+  body:has(#browse) .wrap { padding: 12px; }
+  body:has(#browse) .brand-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  body:has(#browse) .brand { flex: 1 1 200px; min-width: 0; }
+  body:has(#browse) .brand h1 { font-size: clamp(19px, 4.7vw, 26px); line-height: 1.15; overflow-wrap: anywhere; }
+  body:has(#browse) .brand-logo { width: 48px; height: 48px; flex: none; }
+  body:has(#browse) .catalog-toolbar { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  body:has(#browse) .catalog-toolbar > input { width: 100%; min-width: 0; }
+  body:has(#browse) .catalog-filter-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; min-width: 0; }
+  body:has(#browse) .catalog-filter-row select { flex: 1 1 135px; width: auto; min-width: 0; max-width: none; }
+  body:has(#browse) .catalog-type-filter { margin-left: auto; }
+  body:has(#browse) .catalog-type-menu { right: 0; max-width: calc(100vw - 24px); grid-template-columns: repeat(5, minmax(0,1fr)); }
+  body:has(#browse) .catalog-type-menu button { width: 100%; min-width: 0; }
+  body:has(#browse) #cards { grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); }
+  body:has(#browse) .details { min-width: 0; }
+
+  /* Training: top bar must never push outside phone width. */
+  body:has(#setup) .wrap { width: 100%; max-width: 100%; padding: 12px; overflow-x: clip; }
+  body:has(#setup) .top { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 12px; }
+  body:has(#setup) .top .brand { flex: 1 1 210px; min-width: 0; }
+  body:has(#setup) .top .brand-text { min-width: 0; }
+  body:has(#setup) .top .brand h1 { font-size: clamp(16px, 4.5vw, 23px); line-height: 1.18; overflow-wrap: anywhere; }
+  body:has(#setup) .top .brand-logo { flex: none; width: 48px; height: 48px; }
+  body:has(#setup) #udPracticeHomeNav { flex: 0 0 auto; margin-left: auto; }
+  body:has(#setup) #udPracticeHomeNav button { width: auto; max-width: 100%; white-space: normal; font-size: 12px; padding: 8px 10px; }
+  body:has(#setup) #setup, body:has(#setup) .practice-options { min-width: 0; }
+  body:has(#setup) #setup select, body:has(#setup) #setup input { width: 100%; min-width: 0; }
+  body:has(#setup) #setup .ud-practice-legacy { max-width: 100%; }
+  body:has(#setup) #setup .row { flex-wrap: wrap; }
+
+  /* Combat: preserve the familiar 4:3 arena, but keep actions reachable. */
+  #battleView { min-width: 0; }
+  #battleView .battle-shell { width: 100% !important; min-width: 0 !important; margin: 6px auto !important; }
+  #battleView .battle-stage { aspect-ratio: 4 / 3 !important; height: auto !important; min-height: 0 !important; }
+  #battleView .battle-toolbar { display: flex; gap: 5px; align-items: center; padding: 7px; }
+  #battleView .battle-toolbar button { min-height: 34px; padding: 5px 7px; font-size: 11px; }
+  #battleView .battle-command-panel { min-width: 0; }
+  #battleView .battle-command-panel .battle-command-left,
+  #battleView .battle-command-panel .battle-actions { min-width: 0 !important; }
+  #battleView .battle-command-panel .battle-command-left button,
+  #battleView .battle-command-panel .battle-move { overflow-wrap: anywhere; }
+  #battleView .battle-modal-card { max-height: 92dvh; }
+}
+
+/* Small portrait devices: a scrollable menu is preferable to hidden actions. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body:has(#home:not(.hidden)) { height: auto !important; min-height: 100dvh; overflow-x: hidden !important; overflow-y: auto !important; }
+  body:has(#home:not(.hidden)) > .wrap { height: auto !important; min-height: 100dvh !important; overflow: visible !important; }
+  body:has(#home:not(.hidden)) #home.ud-home-stage {
+    display: flex !important; flex-direction: column; justify-content: flex-end;
+    box-sizing: border-box; width: 100%; height: auto !important; min-height: 100dvh !important;
+    overflow: visible !important; padding: 84px 12px max(16px, env(safe-area-inset-bottom)); gap: 9px;
+  }
+  body:has(#home:not(.hidden)) > .wrap > .top { left: 12px; right: 12px; top: max(8px, env(safe-area-inset-top)); }
+  .ud-profile-logo { width: 56px; height: 56px; }
+  body:has(#home:not(.hidden)) .brand h1 { font-size: clamp(16px, 5vw, 21px); }
+  #home .ud-home-character { left: 50% !important; top: 32% !important; width: min(58vw,240px) !important; height: min(32dvh,260px) !important; transform: translate(-50%,-50%); }
+  #home .ud-home-character-add { opacity: 1; font-size: 36px; }
+  #home .ud-home-right { order: 1; justify-content: flex-end; margin-top: max(180px, 30dvh); min-height: 0; gap: 10px; }
+  #home .ud-home-links { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+  #home .ud-menu-tile { min-width: 0; min-height: 56px; padding: 7px 3px; font-size: clamp(10px,2.6vw,13px); overflow-wrap: anywhere; }
+  #home .ud-menu-play { min-height: 64px; font-size: 27px; padding: 8px; }
+  #home .ud-home-left { order: 2; margin: 0; max-width: none; width: 100%; min-height: 0; }
+  #home .ud-play-panel { width: 100%; max-width: none; padding: 12px; }
+  #home .ud-room-entry { grid-template-columns: minmax(0,1fr) auto; }
+  #home .ud-room-entry button { min-width: 82px; }
+  #lobby .players { grid-template-columns: minmax(0,1fr); }
+  #teamBuilder .ud-team-tools > * { flex: 1 1 100%; }
+  #teamBuilder .ud-team-top button { font-size: 12px; }
+  .ud-chooser-card .ud-team-card-content { display: flex; flex-wrap: wrap; }
+  .ud-chooser-card .ud-team-card-visual { flex: 1 1 100%; }
+  .ud-chooser-card .ud-chooser-use { width: 100% !important; min-height: 39px; }
+  #battleView .battle-command-panel { display: grid; grid-template-columns: minmax(0,1fr) !important; grid-template-rows: auto auto; gap: 6px; padding: 6px; }
+  #battleView .battle-command-panel .battle-command-left { grid-template-rows: repeat(2,minmax(43px,auto)) !important; }
+  #battleView .battle-command-panel .battle-command-left button { min-height: 43px; font-size: 12px; }
+  #battleView .battle-command-panel .battle-move-grid { grid-template-rows: repeat(2,minmax(52px,auto)) !important; }
+  #battleView .battle-command-panel .ud-move-slot { min-height: 52px; }
+  #battleView .battle-command-panel .battle-move { min-height: 52px; font-size: 11px; }
+  #battleView .battle-toolbar { flex-wrap: wrap; }
+  #battleView .battle-message { min-height: 40px; padding: 5px 8px; font-size: 11px; border-width: 2px; }
+  #battleView .battle-unit .battle-nameplate { font-size: 9px !important; line-height: 1.13; }
+  #battleView .battle-unit .battle-nameplate .battle-status-label { display: none; }
+}
+
+/* Phones in landscape: battle actions to the RIGHT of arena, not below screen. */
+@media (max-width: 950px) and (max-height: 550px) and (orientation: landscape) {
+  .wrap { padding: 5px 8px; }
+  body:has(#home:not(.hidden)) { height: 100dvh !important; overflow: hidden !important; }
+  body:has(#home:not(.hidden)) > .wrap { height: 100dvh !important; min-height: 0 !important; padding: 0 !important; overflow: hidden !important; }
+  body:has(#home:not(.hidden)) #home.ud-home-stage {
+    display: grid !important; grid-template-columns: minmax(0,1fr) minmax(255px,36%);
+    width: 100%; height: 100dvh !important; min-height: 0 !important; overflow: hidden !important;
+    padding: 62px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 12px;
+    gap: 10px;
+  }
+  body:has(#home:not(.hidden)) > .wrap > .top { left: 12px; top: 7px; }
+  .ud-profile-logo { width: 45px; height: 45px; }
+  body:has(#home:not(.hidden)) .brand h1 { font-size: 17px; }
+  #home .ud-home-character { left: 43%; top: 53%; width: min(26vw,190px); height: min(52dvh,220px); }
+  #home .ud-home-right { min-height: 0; height: 100%; gap: 7px; justify-content: space-between; }
+  #home .ud-home-links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  #home .ud-menu-tile { min-height: 0; height: clamp(37px,10dvh,48px); padding: 3px; font-size: clamp(10px,1.2vw,13px); }
+  #home .ud-menu-play { min-height: 44px; height: clamp(44px,14dvh,58px); font-size: 22px; padding: 4px; }
+  #home .ud-home-left { justify-content: flex-end; max-width: min(100%,350px); }
+  #home .ud-play-panel { max-height: calc(100dvh - 76px); overflow-y: auto; padding: 9px; }
+  #home .ud-play-panel h2 { margin: 0 0 6px; font-size: 14px; }
+  #home .ud-room-entry { margin-top: 4px; }
+  #home .ud-room-entry button { height: 35px; }
+  #battleView .battle-shell {
+    display: grid; grid-template-columns: minmax(0,4fr) minmax(265px,3fr);
+    grid-template-areas: 'toolbar toolbar' 'stage commands';
+    align-items: stretch; gap: 0;
+    width: min(100%, calc((100dvh - 47px) * 4 / 3 + 360px)) !important;
+    max-width: 930px; overflow: hidden;
+  }
+  #battleView .battle-toolbar { grid-area: toolbar; min-height: 34px; max-height: 42px; padding: 3px 7px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+  #battleView .battle-toolbar button { white-space: nowrap; min-height: 28px; flex: 0 0 auto; }
+  #battleView .battle-stage { grid-area: stage; align-self: start; width: 100% !important; aspect-ratio: 4/3 !important; }
+  #battleView .battle-command-panel {
+    grid-area: commands; align-self: stretch; width: 100%; min-width: 0; min-height: 0 !important;
+    display: grid; grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: minmax(0,1fr) minmax(0,1.25fr); gap: 5px;
+    overflow-y: auto; padding: 5px; border-left: 2px solid #444966; border-top: 0;
+  }
+  #battleView .battle-command-panel:empty { display: none !important; }
+  #battleView .battle-command-panel .battle-command-left { min-height: 0; grid-template-rows: repeat(2,minmax(35px,1fr)) !important; gap: 4px !important; }
+  #battleView .battle-command-panel .battle-command-left::after { min-height: 0; }
+  #battleView .battle-command-panel .battle-command-left button { min-height: 0; padding: 3px !important; font-size: 11px; }
+  #battleView .battle-command-panel .battle-move-grid { min-height: 0; grid-template-rows: repeat(2,minmax(43px,1fr)) !important; gap: 4px !important; }
+  #battleView .battle-command-panel .ud-move-slot { min-height: 43px; }
+  #battleView .battle-command-panel .battle-move { min-height: 43px; height: 100%; padding: 3px 25px 3px 4px; font-size: 10px; line-height: 1.15; }
+  #battleView .battle-command-panel .ud-move-info { width: 19px !important; height: 19px !important; right: 3px !important; top: 3px !important; }
+  #battleView .battle-message { min-height: 30px; padding: 5px 8px; font-size: 11px; border-width: 2px; }
+  #battleView .battle-unit .battle-nameplate { font-size: clamp(8px,1.1vw,11px) !important; line-height: 1; padding: 2px !important; }
+  #battleView .battle-unit .battle-hp-track { height: 7px !important; }
+  #battleView .battle-unit .battle-hp-text { font-size: 8px !important; }
+  #battleView .battle-unit .battle-nameplate .battle-status-label { display: none; }
+}
+
+/* Very short landscape viewport, e.g. narrow Android navigation bars. */
+@media (max-width: 950px) and (max-height: 400px) and (orientation: landscape) {
+  body:has(#home:not(.hidden)) #home.ud-home-stage { padding-top: 51px; }
+  #home .ud-menu-tile { height: clamp(32px,9dvh,39px); }
+  #home .ud-menu-play { min-height: 37px; height: 43px; }
+  #home .ud-home-right { gap: 4px; }
+  #battleView .battle-shell { width: min(100%, calc((100dvh - 44px) * 4 / 3 + 330px)) !important; }
+}
+
+/* Final combat override: older inline rules use !important and higher specificity. */
+@media (max-width: 950px) and (max-height: 550px) and (orientation: landscape) {
+  body:has(#battleView:not(.hidden)) #battleView .battle-shell {
+    --ud-left: 0px; --ud-right: 0px;
+    display: grid !important;
+    grid-template-columns: minmax(0, 4fr) minmax(260px, 3fr) !important;
+    grid-template-rows: 36px minmax(0, 1fr) !important;
+    width: min(100%, calc((100dvh - 46px) * 4 / 3 + 350px)) !important;
+    max-width: 930px !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+    position: relative;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-toolbar {
+    grid-column: 1 / 3 !important; grid-row: 1 !important;
+    display: flex !important; flex-direction: row !important;
+    flex-wrap: nowrap !important; align-items: center !important;
+    justify-content: flex-start !important; gap: 5px !important;
+    width: 100% !important; min-width: 0 !important;
+    min-height: 36px !important; max-height: 36px !important;
+    padding: 2px 6px !important; overflow-x: auto !important; overflow-y: hidden !important;
+    border-right: 0 !important; border-bottom: 1px solid #535c7e !important;
+    scrollbar-width: thin;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-toolbar > strong {
+    flex: 0 0 auto; font-size: 11px !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-toolbar > button {
+    flex: 0 0 auto; width: auto !important; min-height: 27px !important;
+    padding: 3px 6px !important; font-size: 10px !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-stage {
+    grid-column: 1 !important; grid-row: 2 !important;
+    width: 100% !important; aspect-ratio: 4 / 3 !important; height: auto !important;
+    min-height: 0 !important; align-self: start !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel {
+    grid-column: 2 !important; grid-row: 2 !important;
+    display: grid !important; grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: minmax(0,.88fr) minmax(0,1.12fr) !important;
+    min-height: 0 !important; height: 100% !important;
+    gap: 4px !important; align-content: stretch !important;
+    padding: 63px 4px 4px !important; overflow-y: auto !important;
+    border-top: 0 !important; border-left: 1px solid #535c7e !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows: repeat(2,minmax(30px,1fr)) !important;
+    min-height: 0 !important; height: 100% !important; gap: 3px !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left button {
+    min-height: 0 !important; height: 100% !important; padding: 3px !important; font-size: 10px !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-move-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows: repeat(2,minmax(38px,1fr)) !important;
+    min-height: 0 !important; height: 100% !important; gap: 3px !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .ud-move-slot { min-height: 38px !important; }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-move {
+    min-height: 38px !important; height: 100% !important;
+    padding: 3px 22px 3px 5px !important; font-size: 10px !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .ud-move-info {
+    width: 19px !important; height: 19px !important;
+    top: 3px !important; right: 2px !important; bottom: auto !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .ud-combat-info {
+    grid-column: 2 !important; grid-row: 2 !important;
+    z-index: 4 !important; align-self: start !important;
+    display: flex !important; flex-direction: row !important;
+    flex-wrap: nowrap !important; width: 100% !important;
+    height: 60px !important; min-height: 0 !important; gap: 3px !important;
+    padding: 3px !important; overflow-x: auto !important; overflow-y: hidden !important;
+    background: #1b2033 !important; border-bottom: 1px solid #535c7e;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .ud-combat-info .ud-combat-line {
+    flex: 1 1 0; min-width: 65px; padding: 3px 4px; gap: 2px;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .ud-combat-info .ud-combat-line strong { font-size: 10px !important; }
+  body:has(#battleView:not(.hidden)) #battleView .ud-combat-info .ud-combat-line small { font-size: 8px !important; }
+  body:has(#battleView:not(.hidden)) #battleView .battle-unit .battle-nameplate {
+    font-size: 10px !important; line-height: 1.1 !important; padding: 3px !important;
+  }
+}
+@media (max-width: 950px) and (max-height: 400px) and (orientation: landscape) {
+  body:has(#battleView:not(.hidden)) #battleView .battle-shell {
+    width: min(100%, calc((100dvh - 44px) * 4 / 3 + 330px)) !important;
+    grid-template-rows: 32px minmax(0,1fr) !important;
+  }
+  body:has(#battleView:not(.hidden)) #battleView .battle-toolbar { min-height: 32px !important; max-height: 32px !important; }
+  body:has(#battleView:not(.hidden)) #battleView .battle-command-panel { padding-top: 53px !important; }
+  body:has(#battleView:not(.hidden)) #battleView .ud-combat-info { height: 50px !important; }
+}
+
+/* Public tutorial in the mobile menu/iframe. */
+@media (max-width: 700px) {
+  body:has(#objetivo) { min-width: 0; overflow-x: hidden; }
+  body:has(#objetivo) header { padding: 12px; }
+  body:has(#objetivo) .hero-brand { gap: 8px; align-items: flex-start; min-width: 0; }
+  body:has(#objetivo) .hero-brand img { width: 45px; height: 45px; flex: none; }
+  body:has(#objetivo) .hero-brand > div { min-width: 0; }
+  body:has(#objetivo) h1 { font-size: clamp(17px,5vw,23px); line-height: 1.2; }
+  body:has(#objetivo) main { width: 100%; padding: 11px; }
+  body:has(#objetivo) main nav { gap: 5px; }
+  body:has(#objetivo) main nav a { font-size: 12px; padding: 7px 8px; }
+  body:has(#objetivo) main section { min-width: 0; padding: 12px; margin: 10px 0; }
+  body:has(#objetivo) .demo { min-width: 0; gap: 7px; padding: 9px; }
+  body:has(#objetivo) section:has(table) { overflow-x: auto; }
+  body:has(#objetivo) table { max-width: none; }
+}

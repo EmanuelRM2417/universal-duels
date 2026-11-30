@@ -2,11 +2,11 @@
 (function(g){'use strict';
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function roster(team,active,already,slot,helpers){
-  const {spriteUrl,typeMark,esc}=helpers;
+  const {spriteUrl,typeMark,esc,idleGifUrl}=helpers;
   return `<div class="ud-team-pick-grid" data-replacement-slot="${slot}">`+team.map((u,i)=>{
     const unavailable=u.hp<=0?'Derrotado':active.includes(i)?'En campo':already.includes(i)?'Ya elegido':'';
-    const pct=clamp(u.maxHp>0?100*u.hp/u.maxHp:0,0,100),img=spriteUrl(u.id);
-    return `<button type="button" class="ud-team-pick" data-i="${i}" data-slot="${slot}" ${unavailable?'disabled':''} aria-label="${esc(u.name)}, ${u.hp} de ${u.maxHp} PS${unavailable?', no disponible: '+unavailable:''}"><strong>${esc(u.name)}</strong>${img?`<span class="ud-sprite-preview" data-view="front"><img class="battle-sprite-sheet" src="${img}" alt=""></span>`:'<span class="ud-sprite-preview"></span>'}<span class="ud-team-types">${(u.types||[]).map(typeMark).join('')}</span><span class="ud-team-hp"><span class="ud-team-hp-track"><span class="ud-team-hp-fill" style="width:${pct}%"></span></span><span>${Number(u.hp)||0} / ${Number(u.maxHp)||0} PS</span></span>${unavailable?`<span class="ud-team-unavailable">${unavailable}</span>`:''}</button>`;
+    const pct=clamp(u.maxHp>0?100*u.hp/u.maxHp:0,0,100),img=spriteUrl(u.id),gif=idleGifUrl?.(u.id)||'';
+    return `<button type="button" class="ud-team-pick" data-i="${i}" data-slot="${slot}" ${unavailable?'disabled':''} aria-label="${esc(u.name)}, ${u.hp} de ${u.maxHp} PS${unavailable?', no disponible: '+unavailable:''}"><strong>${esc(u.name)}</strong>${img||gif?`<span class="ud-sprite-preview" data-view="front">${img?`<img class="battle-sprite-sheet" src="${img}" alt="">`:''}${gif?`<img class="ud-idle-gif" src="${gif}" alt="" onload="this.parentElement?.classList.add('ud-idle-ready')" onerror="this.remove()">`:''}</span>`:'<span class="ud-sprite-preview"></span>'}<span class="ud-team-types">${(u.types||[]).map(typeMark).join('')}</span><span class="ud-team-hp"><span class="ud-team-hp-track"><span class="ud-team-hp-fill" style="width:${pct}%"></span></span><span>${Number(u.hp)||0} / ${Number(u.maxHp)||0} PS</span></span>${unavailable?`<span class="ud-team-unavailable">${unavailable}</span>`:''}</button>`;
   }).join('')+'</div>';
  }
  function mount(root){if(g.UDSprites?.mount)g.UDSprites.mount(root);if(g.UDTypeIcons?.mount)g.UDTypeIcons.mount(root);}

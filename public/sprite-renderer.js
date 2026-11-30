@@ -31,8 +31,11 @@
     return { x: (boxWidth - width) / 2, y: (boxHeight * .97) - height,
       width, height, scale };
   }
+  // Keep decoded canvases bounded; large collections otherwise retain one full PNG per character.
   const cached = new Map();
+  const MAX_DECODED_SPRITES = 24;
   function decoded(url) {
+    if (cached.has(url)) { const hit=cached.get(url);cached.delete(url);cached.set(url,hit);return hit; }
     if (!cached.has(url)) {
       const promise = new Promise((resolve, reject) => {
         const image = new Image();
@@ -49,7 +52,9 @@
         image.src = url;
       });
       cached.set(url, promise);
-      promise.catch(() => cached.delete(url));
+      // Do not let an old rejected load evict a newer successful retry.
+      promise.catch(() => {if(cached.get(url)===promise)cached.delete(url);});
+      while(cached.size>MAX_DECODED_SPRITES)cached.delete(cached.keys().next().value);
     }
     return cached.get(url);
   }
@@ -58,11 +63,13 @@
     if (!img) return;
     const url = img.getAttribute('src');
     if (!url) return;
-    img.style.visibility = 'hidden';
     const view = win.dataset.view || (win.closest('.battle-unit')?.classList.contains('player') ? 'back' : 'front');
+    const renderKey=url+'|'+view+'|'+win.clientWidth+'x'+win.clientHeight;
+    if(win.dataset.udSpriteRenderKey===renderKey&&win.querySelector('.ud-sprite-rendered'))return;
+    img.style.visibility = 'hidden';
     try {
       const asset = await decoded(url);
-      if (!win.isConnected || !img.isConnected) return;
+      if (!win.isConnected || !img.isConnected || img.getAttribute('src')!==url) return;
       const width = win.clientWidth || 190, height = win.clientHeight || 190;
       const canvas = document.createElement('canvas');
       canvas.className = 'ud-sprite-rendered';
@@ -84,8 +91,8 @@
       }
       img.style.display = 'none';
       win.querySelector('.ud-sprite-rendered')?.remove();
-      win.append(canvas);
-    } catch { img.style.visibility = 'visible'; /* Keep the original image as a fallback. */ }
+      win.append(canvas);win.dataset.udSpriteRenderKey=renderKey;
+    } catch { img.style.visibility = 'visible'; img.style.display = ''; delete win.dataset.udSpriteRenderKey; /* Keep the PNG fallback visible. */ }
   }
   function mount(root = document) {
     for (const win of root.querySelectorAll('.battle-sprite-window,.ud-sprite-preview')) renderWindow(win);

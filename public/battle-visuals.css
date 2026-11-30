@@ -33,3 +33,5 @@ body:has(#battleView:not(.hidden)) #battleView .battle-unit .battle-nameplate .u
 .ud-team-pick .ud-team-types .ud-type-text{display:none!important}
 .ud-team-pick .ud-sprite-preview{flex:0 0 auto;isolation:isolate}
 .ud-team-pick .ud-team-types .ud-type-mark{min-width:23px;justify-content:center}
+
+.ud-team-pick .ud-sprite-preview>.ud-idle-gif{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:contain;image-rendering:pixelated;z-index:3}.ud-team-pick .ud-sprite-preview.ud-idle-ready>.battle-sprite-sheet,.ud-team-pick .ud-sprite-preview.ud-idle-ready>canvas{opacity:0}

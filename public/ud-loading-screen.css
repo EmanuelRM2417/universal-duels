@@ -1,0 +1,9 @@
+/* Universal Duels: pantalla de carga ligera, sin imágenes ni recursos externos. */
+.ud-loading-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#101723;color:#f0e6cd;font:700 14px/1.6 system-ui,Arial,sans-serif;letter-spacing:.06em}
+.ud-loading-screen[hidden]{display:none!important}
+.ud-loading-content{width:min(340px,84vw);text-align:center}
+.ud-loading-title{font-size:clamp(17px,4vw,24px);margin-bottom:20px;letter-spacing:.12em;text-shadow:2px 2px #080c15}
+.ud-loading-track{height:18px;border:3px solid #8297b0;background:#050b14;box-shadow:4px 4px #060a11;overflow:hidden;padding:2px}
+.ud-loading-bar{display:block;background:#d9bc76;height:100%;width:0;transition:width .18s linear;box-shadow:inset -3px 0 #9b773f}
+.ud-loading-message{min-height:24px;margin-top:14px;color:#b6c4d6;font-size:12px}
+@media(prefers-reduced-motion:reduce){.ud-loading-bar{transition:none}}

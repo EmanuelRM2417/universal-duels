@@ -262,6 +262,42 @@ function performSecondaryAttack(rule,user,contextTarget,state,depth,sourceOverri
 }
 function action(rule,user,contextTarget,state,depth){
   ensureActorRuntime(user);if(contextTarget)ensureActorRuntime(contextTarget);const act=rule.action||{};
+  const delay=Number(rule.delayTurns||0);
+  if(delay>0){
+    if(!Number.isInteger(delay)||delay>9999||depth>6||state.deferredEffects.length>=256)return;
+    state.deferredEffects.push({dueRound:state.round+delay,ownerSide:actorSide(user),ownerIndex:user.teamIndex,
+      targetSide:contextTarget?actorSide(contextTarget):null,targetIndex:contextTarget?.teamIndex??null,
+      rule:structuredClone({...rule,delayTurns:0}),
+      source:{name:state.currentSourceName,id:state.currentSourceId,kind:state.currentSourceKind,
+        actor:state.currentSourceActor,side:state.currentSourceOwnerSide,index:state.currentSourceOwnerIndex,
+        event:state.currentRuleEvent,key:state.currentRuleKey}});
+    return;
+  }
+  if(act.type==='roulette'||act.type==='effect_group'){
+    // Alternatives are equiprobable, exactly one. A group executes all its entries.
+    // Nested actions inherit this invocation; their own delay can be configured.
+    if(depth>=6)return;
+    const choices=Array.isArray(act.rules)?act.rules.slice(0,20):[];
+    if(!choices.length)return;
+    const selected=act.type==='roulette'?[choices[Math.min(choices.length-1,Math.floor(state.random()*choices.length))]]:choices;
+    for(const sub of selected)if(sub?.action?.type){
+      action(sub,user,contextTarget,state,depth+1);
+      if(user.hp<=0)break;
+    }
+    return;
+  }
+  if(act.type==='prevent_moving'){
+    // Editor configuration: self-only control lock, never an offensive restriction.
+    const duration=Math.max(1,integer(rule.duration||1));
+    // A lock imposed during an action begins controlling the NEXT selection.
+    // It must not expire at the end of the same round it was applied.
+    const skipInitialTick=state.round>0&&state.currentRuleEvent!=='turn_start';
+    const existing=user.effects.find(e=>e.id==='movement_locked'&&e.sourceId===state.currentSourceId&&e.sourceKind===state.currentSourceKind);
+    if(existing)Object.assign(existing,{turns:duration,skipInitialTick,appliedRound:state.round});
+    else user.effects.push({id:'movement_locked',turns:duration,skipInitialTick,appliedRound:state.round,...sourceMeta(state)});
+    state.pushVisualUnit?.(user);
+    return;
+  }
   // Por turno: la intensidad de acciones numéricas crece con los niveles de racha.
   // Las acciones instantáneas ya ejecutadas no se pueden revertir; los efectos
   // temporales conservan su vinculación a la racha para desaparecer al perderla.
@@ -277,6 +313,8 @@ function action(rule,user,contextTarget,state,depth){
     state[key]=safe(v);state[key+'Turns']=5;state.log.push(environmentText(kind,entry,true));state.pushVisualEnvironment?.(key);state.refreshEnvironment?.();return;
   }
   if(act.type==='attack'){
+    // Any automatically invoked attack replaces the idle message for a locked actor.
+    state.autoEffectActorsThisRound?.add(`${actorSide(user)}:${user.teamIndex}`);
     if(state.currentAttackActor===user&&state.currentRuleEvent==='on_attack'&&state.pendingSecondaryAttacks){
       state.pendingSecondaryAttacks.push({rule,user,contextTarget,depth,source:state.currentSourceName});
     }else performSecondaryAttack(rule,user,contextTarget,state,depth);
@@ -671,7 +709,7 @@ function executeMove(attacker,move,orderTarget,state,switchChoice=null){
 function tick(a,state){ensureActorRuntime(a);
   const hadSuppression=a.effects.some(e=>e.id==='suppressed');
   const hadRestriction=a.effects.some(e=>e.id==='restrict_moves');
-  for(const e of a.effects)if(e.turns>0)e.turns--;
+  for(const e of a.effects)if(e.turns>0){if(e.id==='movement_locked'&&e.skipInitialTick&&e.appliedRound===state.round){e.skipInitialTick=false;continue;}e.turns--;}
   a.effects=a.effects.filter(e=>e.permanent||e.turns!==0);
   if(hadSuppression&&!a.effects.some(e=>e.id==='suppressed')){
     state?.log.push(`${battleLogName(a)} recupera sus habilidades.`);
@@ -698,6 +736,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   const active=resume?structuredClone(resume.active):(mode==='doubles'?[[0,1],[0,1]]:[[0],[0]]);
   const state={mode,chart,catalog,teams,active,itemLists,usedItems,activeConsumableRules:structuredClone(resume?.activeConsumableRules||[]),weather:resume?.weather||'',field:resume?.field||'',scenario:resume?.scenario||'',
     weatherTurns:resume?.weatherTurns||0,fieldTurns:resume?.fieldTurns||0,scenarioTurns:resume?.scenarioTurns||0,
+    deferredEffects:structuredClone(resume?.deferredEffects||[]),
     round:resume?.round||0,lastDamage:resume?.lastDamage||null,damageBonus:0,random,log:[],timeline:[],visualEvents:[],
     // La selección automática de la IA es exclusiva del simulador de práctica;
     // las salas online siguen solicitando los cambios manuales a los jugadores.
@@ -726,7 +765,8 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
           // inmediata conserva el slot y no crea un evento de derrota falso.
           rulesFor(null,'on_death',a,firstOpponent(state,a),state);
           if(a.hp>0){koSeen.delete(a);state.pushVisualUnit?.(a,'unit_state');}
-          else {state.deathEvents.push({side:a.side,teamIndex:a.teamIndex,round:state.round});
+          else {state.deferredEffects=state.deferredEffects.filter(job=>!(job.ownerSide===actorSide(a)&&job.ownerIndex===a.teamIndex));
+            state.deathEvents.push({side:a.side,teamIndex:a.teamIndex,round:state.round});
             state.log.push(`${battleLogName(a)} queda fuera de combate.`);
              if(state.mode==='doubles'){const partner=partnerOf(state,a);if(partner?.hp>0)rulesFor(null,'on_ally_ko',partner,a,state);}
             const ld=state.lastDamage;
@@ -762,8 +802,10 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
     // El relevo anula todas las acciones todavía pendientes del personaje saliente.
     // Un personaje entrante nunca hereda su movimiento o consumible.
     state.invalidatedTurnActors?.add(leaving);
+    // No delayed effect survives a voluntary/forced switch or replacement.
+    state.deferredEffects=state.deferredEffects.filter(job=>!(job.ownerSide===s&&job.ownerIndex===leaving.teamIndex));
     state.changedSlotsThisRound?.add(`${s}:${slot}`);resetSwitchStages(leaving);for(const armed of state.armedItems||[])if(armed.actor===leaving){armed.disabledRules=armed.disabledRules||[];for(const [index,rule] of (armed.item?.definition?.rules||[]).entries())if(!rule.persistOnSwitch&&!armed.disabledRules.includes(index))armed.disabledRules.push(index);}leaving.effects=leaving.effects.filter(e=>e.sourceKind!=='objeto'||e.persistOnSwitch);if(leaving.status?.sourceKind==='objeto'&&!leaving.status.persistOnSwitch)leaving.status=null;}active[s][slot]=index;const entrant=current(s,slot);if(entrant)entrant.firstFullRound=Math.max(1,(state.round||0)+1);state.forcedSwitches=state.forcedSwitches.filter(f=>!(sideIndex(f.side)===s&&Number(f.slot)===slot));syncMirrorTags();state.log.push(`${forced?label+': ':label+': '}${battleLogName(current(s,slot))} entra al campo.`);state.pushVisualUnit(current(s,slot),'switch');enter(s,slot);state.refreshEnvironment?.();state.pushVisualUnit(current(s,slot));};state.switchTo=switchTo;
-  const parseAction=o=>{if(o===undefined||o===null||o==='')return null;if(typeof o==='string')return{move:o};if(typeof o!=='object'||Array.isArray(o))throw Error('Acción inválida.');if(o.switch!==undefined)return{switch:Number(o.switch)};if(o.move!==undefined)return{move:o.move,target:o.target||null,item:o.item||null,switchChoice:o.switchChoice||null};return null;};
+  const parseAction=o=>{if(o===undefined||o===null||o==='')return null;if(typeof o==='string')return{move:o};if(typeof o!=='object'||Array.isArray(o))throw Error('Acción inválida.');if(o.idle===true)return{idle:true};if(o.switch!==undefined)return{switch:Number(o.switch)};if(o.move!==undefined)return{move:o.move,target:o.target||null,item:o.item||null,switchChoice:o.switchChoice||null};return null;};
   const parseSideOrder=(orders,round,defaultMove)=>{const raw=orders[round-1];if(mode==='singles'){const action=raw&&Array.isArray(raw.actions)?raw.actions.find(a=>Number(a.slot??0)===0):raw;const one=parseAction(action);return[one||{move:defaultMove||''}];}if(raw&&Array.isArray(raw.actions)){return[0,1].map(slot=>parseAction(raw.actions.find(a=>Number(a.slot)===slot))||null);}if(Array.isArray(raw))return[0,1].map(i=>parseAction(raw[i]));return[null,null];};
   const chooseMove=(a,opponent,requested)=>{if(requested){const m=a.moves.find(m=>m.id===requested);if(!m)throw Error('El ataque '+requested+' no pertenece a '+a.name+'.');return m;}const available=a.moves.filter(m=>(a.cooldowns[m.id]||0)<=0);if(!available.length)throw Error(a.name+' no tiene movimientos disponibles por cooldown.');const useful=available.filter(m=>m.definition.category==='status'||Number(m.definition.power)<=0||!opponent?.types?.some(t=>state.chart?.[m.definition.type]?.[t]==='inmune'));const pool=useful.length?useful:available;return pool[Math.floor(random()*pool.length)];};
   if(!resume){
@@ -882,7 +924,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   }
   for(let round=played+1;!replacementsOnly&&round<=turns&&remaining(0)&&remaining(1);round++){
     played=round;state.round=round;state.extraAttacksThisRound=0;
-    state.invalidatedTurnActors=new Set();state.changedSlotsThisRound=new Set();syncMirrorTags();state.log.push('— Ronda '+round+' —');
+    state.invalidatedTurnActors=new Set();state.changedSlotsThisRound=new Set();state.autoEffectActorsThisRound=new Set();syncMirrorTags();state.log.push('— Ronda '+round+' —');
     const orders=[parseSideOrder(leftOrders,round,leftMove),parseSideOrder(rightOrders,round,rightMove)];
     // Las condiciones «va a cambiar» únicamente inspeccionan cambios voluntarios ya elegidos.
     state.plannedSwitches=new Set();
@@ -982,9 +1024,25 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
     };
     refreshEnvironment();environmentTimed('turn_start');
     for(const a of state.allActive())if(a.hp>0){rulesFor(null,'turn_start',a,firstOpponent(state,a),state);}
+    // Resolve due jobs before action ordering. The scheduled actor must still
+    // be alive and active; execution does not re-roll the original chance.
+    const due=state.deferredEffects.filter(job=>job.dueRound<=round);
+    state.deferredEffects=state.deferredEffects.filter(job=>job.dueRound>round);
+    for(const job of due.slice(0,256)){
+      const owner=teams[job.ownerSide]?.[job.ownerIndex];
+      if(!owner||owner.hp<=0||!active[job.ownerSide].includes(job.ownerIndex))continue;
+      const target=job.targetSide===null?null:teams[job.targetSide]?.[job.targetIndex]||null;
+      const source=job.source||{};
+      const keys=['currentSourceName','currentSourceId','currentSourceKind','currentSourceActor','currentSourceOwnerSide','currentSourceOwnerIndex','currentRuleEvent','currentRuleKey'];
+      const backup=Object.fromEntries(keys.map(k=>[k,state[k]]));
+      Object.assign(state,{currentSourceName:source.name||'',currentSourceId:source.id||'',currentSourceKind:source.kind||'',currentSourceActor:source.actor||'',currentSourceOwnerSide:source.side,currentSourceOwnerIndex:source.index,currentRuleEvent:source.event||'',currentRuleKey:source.key||''});
+      try{action(job.rule,owner,target?.hp>0?target:firstOpponent(state,owner),state,0);state.autoEffectActorsThisRound.add(`${job.ownerSide}:${job.ownerIndex}`);state.resolveDeaths();}
+      finally{Object.assign(state,backup);}
+    }
     const actions=[],lastItems=[],endItems=[],startItems=[];
     for(const side of [0,1])for(let slot=0;slot<active[side].length;slot++){
       const a=current(side,slot),o=orders[side][slot];if(!a||a.hp<=0)continue;
+      if(a.effects.some(e=>e.id==='movement_locked')||o?.idle===true){actions.push({kind:'idle',s:side,slot,actor:a,priority:0});continue;}
       if(o?.switch!==undefined){actions.push({kind:'switch',s:side,slot,actor:a,index:Number(o.switch)});continue;}
       const opp=firstOpponent(state,a),move=chooseMove(a,opp,o?.move);
       actions.push({kind:'move',s:side,slot,actor:a,move,target:o?.target||null,switchChoice:o?.switchChoice||null,priority:Number(move.definition.priority)||0});
@@ -1003,6 +1061,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
     // ordinarios, moverse último. En un mismo grupo se desempata con prioridad
     // y Velocidad (incluidas dos entidades que utilizan Moverse primero).
     const orderTier=entry=>{
+      if(entry.kind==='idle')return 5;
       if(entry.kind==='switch')return 1;
       if(entry.kind==='item')return 3;
       const effects=entry.actor.effects||[];
@@ -1017,6 +1076,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
     for(const entry of actions){state.resolveDeaths();if(!remaining(0)||!remaining(1))break;
       if(state.invalidatedTurnActors.has(entry.actor)||!state.active[entry.s].includes(entry.actor.teamIndex)||entry.actor.hp<=0||state.forcedSwitches.some(f=>sideIndex(f.side)===entry.s&&f.targetTeamIndex===entry.actor.teamIndex))continue;
       if(entry.kind==='item')executeItem(entry);
+      else if(entry.kind==='idle'){if(!state.autoEffectActorsThisRound.has(`${entry.s}:${entry.actor.teamIndex}`))state.log.push(`${battleLogName(entry.actor)} no hizo nada.`);}
       else if(entry.kind==='switch')switchTo(entry.s,entry.slot,entry.index,false,'Cambio');
       else executeMove(entry.actor,entry.move,entry.target,state,entry.switchChoice);
     }
@@ -1046,6 +1106,6 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   const leftActive=activeSummary(0),rightActive=activeSummary(1);
   return{...(includeCheckpoint?{checkpoint:{mode,round:played,teams:structuredClone(teams),active:structuredClone(active),
       weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,
-      fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,lastDamage:state.lastDamage,
+      fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,lastDamage:state.lastDamage,deferredEffects:structuredClone(state.deferredEffects),
       deathEvents:structuredClone(state.deathEvents),forcedSwitches:structuredClone(state.forcedSwitches),itemLists:structuredClone(state.itemLists),usedItems:structuredClone(state.usedItems),activeConsumableRules:structuredClone(state.activeConsumableRules),matchStats:structuredClone(state.matchStats),randomCursor:cursor}}:{}),ok:true,mode,rounds:played,winner,winnerId:winner==='left'?leftActive[0]?.id:winner==='right'?rightActive[0]?.id:null,left:leftActive[0]||summary(teams[0][0]),right:rightActive[0]||summary(teams[1][0]),leftActive,rightActive,leftActiveIndexes:[...active[0]],rightActiveIndexes:[...active[1]],items:{left:[...itemLists[0]],right:[...itemLists[1]]},usedItems:{left:[...usedItems[0]],right:[...usedItems[1]]},leftTeam:teams[0].map(summary),rightTeam:teams[1].map(summary),needsReplacement,deathEvents:state.deathEvents,forcedSwitches:state.forcedSwitches,matchStats:state.matchStats,weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,log:state.log.slice(0,2000),timeline:state.timeline,visualEvents:state.visualEvents.filter(e=>e.logIndex<2000),randomTape:tape.slice(0,cursor)};
 }
