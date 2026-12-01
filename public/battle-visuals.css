@@ -35,3 +35,23 @@ body:has(#battleView:not(.hidden)) #battleView .battle-unit .battle-nameplate .u
 .ud-team-pick .ud-team-types .ud-type-mark{min-width:23px;justify-content:center}
 
 .ud-team-pick .ud-sprite-preview>.ud-idle-gif{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:contain;image-rendering:pixelated;z-index:3}.ud-team-pick .ud-sprite-preview.ud-idle-ready>.battle-sprite-sheet,.ud-team-pick .ud-sprite-preview.ud-idle-ready>canvas{opacity:0}
+
+/* Alpha 1.0: static PNG masks cannot follow a moving GIF silhouette. */
+.battle-sprite-window::after{content:none!important;display:none!important}
+.battle-sprite-window .ud-status-filter-def{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.battle-sprite-window.ud-has-status>.ud-idle-gif,
+.battle-sprite-window.ud-has-status>.ud-sprite-rendered,
+.battle-sprite-window.ud-has-status>.battle-sprite-sheet{
+  filter:var(--ud-status-filter)!important;
+}
+/* Temporarily remove the artificial field oval across online and practice.
+   Scenario floors, field mechanics and field/climate indicators remain intact. */
+.battle-stage::before,.battle-stage::after,
+body:has(#battleView:not(.hidden)) #battleView .battle-stage::before,
+body:has(#battleView:not(.hidden)) #battleView .battle-stage::after{
+  content:none!important;
+  display:none!important;
+}
+
+/* Status chips retain contrast for both light and dark editor-defined colors. */
+.battle-status-label{color:var(--status-ink,#111)!important}

@@ -84,13 +84,7 @@
       const l = computeLayout(front.bounds,back.bounds,view,canvas.width,canvas.height);
       ctx.drawImage(asset.source,rect.x+rect.bounds.x,rect.y+rect.bounds.y,rect.bounds.width,rect.bounds.height,
         Math.round(l.x),Math.round(l.y),Math.max(1,Math.round(l.width)),Math.max(1,Math.round(l.height)));
-      // Apply status tint to the exact visible pixels, never the entire bounding square.
-      if (win.style.getPropertyValue('--sprite-mask')) {
-        try {
-          win.style.setProperty('--sprite-mask', `url("${canvas.toDataURL('image/png')}")`);
-          win.style.setProperty('--mask-pos', 'center');
-        } catch { /* An image failing canvas security is never a reason to hide the sprite. */ }
-      }
+      // Status tint now composites the live visible canvas/GIF, not a frozen mask.
       img.style.display = 'none';
       win.querySelector('.ud-sprite-rendered')?.remove();
       win.append(canvas);win.dataset.udSpriteRenderKey=renderKey;

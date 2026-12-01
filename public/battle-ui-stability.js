@@ -37,10 +37,18 @@
     }
     const sprite = unitSprite(current), fresh = unitSprite(incoming);
     if (sprite && fresh) {
-      for (const name of ['--status-color', '--status-opacity', '--mask-pos']) {
+      // Keep the GIF connected while updating its tint and changing statuses.
+      sprite.classList.toggle('ud-has-status', fresh.classList.contains('ud-has-status'));
+      for (const name of ['--status-color', '--status-opacity', '--ud-status-filter']) {
         const value = fresh.style.getPropertyValue(name);
         if (value) sprite.style.setProperty(name, value);
+        else sprite.style.removeProperty(name);
       }
+      const oldFilter = sprite.querySelector('.ud-status-filter-def');
+      const nextFilter = fresh.querySelector('.ud-status-filter-def');
+      if (oldFilter && nextFilter && oldFilter.outerHTML !== nextFilter.outerHTML) oldFilter.replaceWith(nextFilter);
+      else if (!oldFilter && nextFilter) sprite.prepend(nextFilter);
+      else if (oldFilter && !nextFilter) oldFilter.remove();
     }
   }
   function replaceStage(stage, markup) {
