@@ -66,10 +66,12 @@
     const view = win.dataset.view || (win.closest('.battle-unit')?.classList.contains('player') ? 'back' : 'front');
     const renderKey=url+'|'+view+'|'+win.clientWidth+'x'+win.clientHeight;
     if(win.dataset.udSpriteRenderKey===renderKey&&win.querySelector('.ud-sprite-rendered'))return;
+    if(win.dataset.udSpriteRenderPending===renderKey)return;
+    win.dataset.udSpriteRenderPending=renderKey;
     img.style.visibility = 'hidden';
     try {
       const asset = await decoded(url);
-      if (!win.isConnected || !img.isConnected || img.getAttribute('src')!==url) return;
+      if (!win.isConnected || !img.isConnected || img.getAttribute('src')!==url || win.dataset.udSpriteRenderPending!==renderKey) return;
       const width = win.clientWidth || 190, height = win.clientHeight || 190;
       const canvas = document.createElement('canvas');
       canvas.className = 'ud-sprite-rendered';
@@ -92,7 +94,8 @@
       img.style.display = 'none';
       win.querySelector('.ud-sprite-rendered')?.remove();
       win.append(canvas);win.dataset.udSpriteRenderKey=renderKey;
-    } catch { img.style.visibility = 'visible'; img.style.display = ''; delete win.dataset.udSpriteRenderKey; /* Keep the PNG fallback visible. */ }
+    } catch { if(win.dataset.udSpriteRenderPending===renderKey){img.style.visibility = 'visible'; img.style.display = ''; delete win.dataset.udSpriteRenderKey;} /* Keep the PNG fallback visible. */ }
+    finally { if(win.dataset.udSpriteRenderPending===renderKey)delete win.dataset.udSpriteRenderPending; }
   }
   function mount(root = document) {
     for (const win of root.querySelectorAll('.battle-sprite-window,.ud-sprite-preview')) renderWindow(win);
