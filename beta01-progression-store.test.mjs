@@ -14,5 +14,5 @@ await assert.rejects(apply({eventId:'victory-1',type:'storyChoice',ids:['zeus']}
 await assert.rejects(apply({eventId:'bad id',type:'storyChoice',ids:['zeus']}));
 await assert.rejects(apply({eventId:'choice-1',type:'storyChoice',ids:['thor']}));
 const c=await apply({eventId:'choice-1',type:'storyChoice',ids:['zeus']});assert.equal(c.state.guide,'zeus');assert.deepEqual(c.state.characters,['zeus']);
-const d=await apply({eventId:'choice-2',type:'storyChoice',ids:['elemental-agua']});assert.equal(d.state.story.stage,2);assert.deepEqual(d.state.characters,['zeus','elemental-agua']);
+const d=await apply({eventId:'choice-2',type:'storyChoice',ids:['elemental-de-agua']});assert.equal(d.state.story.stage,2);assert.deepEqual(d.state.characters,['zeus','elemental-de-agua']);
 console.log('Transactional progression and idempotency verified.');

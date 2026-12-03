@@ -4,7 +4,7 @@
 const idRe=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const int=x=>Number.isSafeInteger(x)&&x>=0?x:0;
 const unique=xs=>[...new Set(xs)];
-const element=x=>'elemental-'+x;
+const element=x=>'elemental-de-'+x;
 export const GODS=Object.freeze(['hades','zeus','poseidon']);
 export const ELEMENTALS=Object.freeze(['agua','fuego','rayo','roca','planta','viento','hielo','dragon','mente','metal','guerra','encanto','veneno','espectro','luz','oscuridad','valor','agilidad','tecnologia','divinidad'].map(element));
 export const TEAM_FORMATS=Object.freeze({quick:Object.freeze({characters:5,items:2,limit:3,mass:5}),normal:Object.freeze({characters:8,items:3,limit:5,mass:10})});
@@ -13,7 +13,7 @@ export const STARTER_ITEMS=Object.freeze(['manzana','escudo']);
 export const STARTER_FREE_ITEM='pistola-laser';
 const e=(types)=>types.map(element);
 export const STORY=Object.freeze([
- {stage:1,mode:'singles',team:['zeus','poseidon','hades'],items:[],waves:[{ids:e(['agua','fuego','rayo']),hp:.5,damage:.5}],forcedSwitches:[{after:'elemental-agua',to:'poseidon'},{after:'elemental-fuego',to:'hades'}],lessons:['ataques','escenarios']},
+ {stage:1,mode:'singles',team:['zeus','poseidon','hades'],items:[],waves:[{ids:e(['agua','fuego','rayo']),hp:.5,damage:.5}],forcedSwitches:[{after:'elemental-de-agua',to:'poseidon'},{after:'elemental-de-fuego',to:'hades'}],lessons:['ataques','escenarios']},
  {stage:2,mode:'singles',temporary:['ajolote','marmota'],items:[],waves:[{ids:e(['roca','planta','viento','hielo']),hp:.5,damage:.5}],lessons:['estados','estadisticas','afinidades']},
  {stage:3,mode:'singles',items:STARTER_ITEMS,waves:[{ids:e(['dragon','mente','metal','guerra']),hp:.75,damage:.75}],lessons:['consumibles']},
  {stage:4,mode:'doubles',items:STARTER_ITEMS,waves:[{ids:e(['encanto','veneno','espectro']),hp:.75,damage:.75},{ids:e(['luz','oscuridad']),hp:1.5,damage:1.25,blessing:{heal:true,stages:5,forceGuide:true}}],lessons:['doubles']},
