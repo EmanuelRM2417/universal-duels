@@ -52,10 +52,40 @@ for(let stage=1;stage<=5;stage++){
 }
 assert.deepEqual(forced,['poseidon','hades']);assert.ok(bossSeen&&blessSeen&&tripleEnemy&&finishSeen);assert.equal(v.progression.characters.length,8);assert.equal(v.progression.guide,'zeus');assert.deepEqual(v.progression.items,['manzana','escudo']);
 v=await api('acknowledge',{});assert.equal(v.acknowledged,true);assert.equal((await (await req('/api/beta-story/read',undefined,other.cookie)).json()).progression.story.stage,1);
-v=await api('reset',{});assert.equal(v.progression.story.stage,1);assert.deepEqual(v.progression.characters,[]);assert.equal(v.practice,null);
+// Store, mission rewards, real practice result, receipts and server-only progression operations.
+const epoch=v.epoch,mass=v.progression.mass,eventId=crypto.randomUUID();
+assert.equal((await req('/api/beta-story/invoke',{kind:'items',eventId},'')).status,404);
+assert.equal((await req('/api/beta-story/internal-match',{epoch,eventId:'fake',entry:{kind:'practice'}})).status,404);
+v=await api('invoke',{kind:'items',eventId});assert.equal(v.result.id,'pistola-laser');assert.equal(v.result.cost,0);assert.equal(v.progression.mass,mass+10);
+const repeated=await api('invoke',{kind:'items',eventId});assert.deepEqual(repeated.result,v.result);assert.equal(repeated.progression.mass,v.progression.mass);
+const quick={name:'Rápido',format:'quick',ids:v.progression.characters.slice(0,5),items:v.progression.items.slice(0,2)};
+const normal={name:'Normal',format:'normal',ids:v.progression.characters,items:v.progression.items};
+assert.equal((await req('/api/beta-story/save-teams',{teams:[{...quick,ids:['hades',...quick.ids.slice(1)]}]})).status,400);
+v=await api('save-teams',{teams:[quick,normal]});assert.equal(v.teams.length,2);assert.equal(v.progression.missions.special.find(m=>m.id==='team').completed,true);
+const beforePractice=v.progression.mass;
+const init=await req('/api/practice',{format:'quick',mode:'singles',difficulty:'easy',leftTeam:quick.ids,leftItems:quick.items,rightTeam:['elemental-de-rayo'],rightItems:[]});
+const started=await init.json();assert.equal(init.status,200,JSON.stringify(started));let practice=started.practice;const url='/api/practice/'+started.token;
+for(let i=0;i<40&&practice.status==='playing';i++){
+ const a=practice.state.leftActive.find(u=>u.hp>0);const choices=practice.state.leftTeam.filter(u=>u.hp>0&&!practice.state.leftActiveIndexes.includes(u.teamIndex));
+ const body=practice.phase==='replacement'?{operation:'replacement',choices:[{slot:practice.state.needsReplacement.left[0],teamIndex:choices[0].teamIndex}]}:{operation:'turn',order:{move:'hit'}};
+ const res=await req(url,body);const out=await res.json();assert.equal(res.status,200,JSON.stringify(out));practice=out.practice;
+}
+assert.equal(practice.status,'finished');assert.equal(practice.earnedMass,5);v=await api('read');assert.equal(v.progression.mass,beforePractice+5);assert.equal(v.progression.missions.daily[0].count,1);assert.deepEqual(v.progression.lastTeams.quick.ids,quick.ids);
+await req(url);await req(url);assert.equal((await api('read')).progression.mass,beforePractice+5);
+const b=await req('/api/practice',{format:'normal',mode:'singles',difficulty:'easy',leftTeam:normal.ids,leftItems:normal.items,rightTeam:['elemental-de-rayo']});assert.equal(b.status,200);
+const abandoned=await b.json();await req('/api/practice/'+abandoned.token,{operation:'surrender'});assert.equal((await api('read')).progression.mass,beforePractice+5);
+// Reset changes the epoch, preventing stale practice results from crediting the new profile.
+v=await api('reset',{});assert.notEqual(v.epoch,epoch);assert.equal(v.progression.stage,undefined);assert.equal(v.progression.story.stage,1);assert.deepEqual(v.progression.characters,[]);assert.equal(v.practice,null);
 // A deliberately fragile player still survives lethal hits in a narrative fight.
 const fragile=structuredClone(catalog);fragile.entities.zeus.definition.hp=1;fragile.entities.zeus.definition.speed=0;fragile.moves.hit.definition.power=200;const p=createPractice({catalog:fragile,revision:'fragile',leftTeam:['zeus'],rightTeam:['elemental-de-agua'],story:{...STORY[0],forcedSwitches:[]},now:10});for(let i=0;i<4;i++){advancePractice(p,'turn',{order:{move:'guard'}},{catalog:fragile,now:20+i,random:()=>0});assert.equal(p.status,'playing');assert.equal(p.lastState.leftTeam[0].hp,1);}
 assert.ok(readFileSync('public/index.html','utf8').includes('/beta-story-menu.js'));assert.ok(!readFileSync('public/__alpha/index.html','utf8').includes('/beta-story-menu.js'));
 assert.ok(readFileSync('public/practice.html','utf8').includes('/api/beta-story/action'));
 await req('/api/dev-preview/exit',{});assert.equal(stores.get(name).has('beta-story-preview-v1'),false);
 console.log('Beta story: all five stages, exact choices, protected API, forced switches, waves, triple battle, 10× boss, blessings, KO safety, guest isolation, reset.');
+// The narrative modifier applies to player damage only, after normal calculation.
+const damageCatalog=structuredClone(catalog);damageCatalog.entities.zeus.definition.hp=1000;damageCatalog.entities['elemental-de-agua'].definition.hp=1000;damageCatalog.moves.hit.definition.power=80;
+const {simulate}=await import('./battle-engine.js');
+const baseArgs={left:'zeus',right:'elemental-de-agua',catalog:damageCatalog,turns:1,leftMove:'hit',rightMove:'guard',randomSource:()=>.5};
+const isolatedStory={...STORY[0],waves:[{ids:['elemental-de-agua'],hp:1,damage:1}],forcedSwitches:[]};
+const ordinaryDamage=1000-simulate(baseArgs).right.hp;assert.ok(ordinaryDamage>0);assert.equal(1000-simulate({...baseArgs,story:isolatedStory}).right.hp,Math.round(ordinaryDamage*1.25));
+const enemyArgs={...baseArgs,leftMove:'guard',rightMove:'hit'};assert.equal(simulate({...enemyArgs,story:isolatedStory}).left.hp,simulate(enemyArgs).left.hp);

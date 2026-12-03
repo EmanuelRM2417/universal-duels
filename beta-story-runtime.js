@@ -1,6 +1,6 @@
 /* Preview-only narrative, one authoritative Durable Object per developer session.
  * The browser never supplies a team, victory, reward balance or enemy modifier. */
-import {newProgression,storyBattle,storyVictory,chooseStoryReward,STORY_INTRO,GODS,ELEMENTALS,STARTER_ITEMS,STARTER_FREE_ITEM} from './beta-progression.js';
+import {newProgression,storyBattle,storyVictory,chooseStoryReward,STORY_INTRO,GODS,ELEMENTALS,STARTER_ITEMS,STARTER_FREE_ITEM,invoke,recordProgressMatch,recordTeamCreated,validateProgressTeam,setLastTeam} from './beta-progression.js';
 import {publicProgression} from './beta-progression-store.js';
 import {createPractice,advancePractice,publicPractice} from './practice-session.js';
 const KEY='beta-story-preview-v1';
@@ -16,16 +16,43 @@ export function storyPresentation(state){
  const lines={god:[{speaker:'hades',text:'Está claro que fui el mejor.'},{speaker:'poseidon',text:'Sin mi poder no lo habríamos conseguido.'},{speaker:'zeus',text:'¡Que el maestro decida quién fue el mejor! Elegí a uno de nosotros para tu equipo.'}],elemental1:['Aún quedan fuerzas elementales. Al derrotarlas obtuvimos la fuerza suficiente para atrapar a una. Elegí un elemental.'],animal:['Me gustaron los dos animalitos que nos acompañaron, pero solo podemos quedarnos con uno.'],elemental3:['Encontré una forma de atrapar estas fuerzas. Quedate con la manzana y el escudo, y elegí uno de los elementales que derrotamos.'],elemental4:['Fue una batalla dura, pero el poder del Olimpo nos ayudó. Puedo capturar a uno de estos dos elementales, pero no a los dos.'],elementals5:['Ese elemental era de tipo Divinidad porque había derrotado a muchos dioses. Al vencerlo, he reunido poder suficiente para entregarte dos elementales más.','Todos tienen la misma fuerza: provienen de la misma energía cósmica. Solo cambia su tipo. Elegí dos.'],complete:['Ya tenés ocho personajes. Usá el Constructor de equipos para guardarlos o elegí un equipo antes de combatir.','Podés jugar partidas rápidas o normales en Singles o Doubles.','La masa cósmica es la fuente de nuestras invocaciones: ganás 5 en una partida rápida y 10 en una normal. Invocar un personaje cuesta 50; un consumible, 150. Tu primera invocación de consumible es gratis.','Completá misiones diarias, semanales, mensuales y especiales para conseguir más masa cósmica.']};
  return {speaker,lines:lines[state.story.phase]||[],action:state.story.completed?'Continuar':'Confirmar'};
 }
-const fresh=()=>({progress:newProgression(),practice:null,acknowledged:false});
-const view=(record)=>({progression:publicProgression(record.progress),presentation:storyPresentation(record.progress),practice:record.practice?publicPractice(record.practice):null,acknowledged:!!record.acknowledged});
+const fresh=()=>({progress:newProgression(),practice:null,acknowledged:false,epoch:crypto.randomUUID(),receipts:{},teams:[]});
+const view=(record)=>({progression:publicProgression(record.progress),presentation:storyPresentation(record.progress),practice:record.practice?publicPractice(record.practice):null,acknowledged:!!record.acknowledged,epoch:record.epoch,teams:record.teams||[]});
 export async function handleStoryDO(room,request,readLimitedJson){
  try{
   let record=await room.storage.get(KEY)||fresh();
+  if(!record.epoch){record.epoch=crypto.randomUUID();record.receipts={};record.teams=[];}
+  record.receipts ||= {};record.teams ||= [];
   const path=new URL(request.url).pathname;
-  if(request.method==='GET'&&path==='/beta-story/read')return json({ok:true,...view(record)});
+  if(request.method==='GET'&&path==='/beta-story/read'){await room.storage.put(KEY,record);return json({ok:true,...view(record)});}
   if(request.method!=='POST')return json({error:'Método inválido.'},405);
   const body=await readLimitedJson(request,8192);
+  let result=null;
   if(path==='/beta-story/reset'){record=fresh();}
+  else if(path==='/beta-story/invoke'){
+   if(!record.progress.story.completed||!record.acknowledged)throw Error('Terminá la introducción.');
+   if(!/^[a-f0-9-]{36}$/.test(body.eventId||''))throw Error('Operación inválida.');
+   const key='invoke:'+body.eventId,existing=record.receipts[key];
+   if(existing){if(existing.kind!==body.kind)throw Error('Operación ya utilizada.');result=existing;}
+   else{const snap=await room.getSnapshot();const r=invoke(record.progress,body.kind,snap.catalog,()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);record.progress=r.state;result={id:r.id,kind:body.kind,cost:r.cost};record.receipts[key]=result;}
+  }else if(path==='/beta-story/save-teams'){
+   if(!record.progress.story.completed||!record.acknowledged)throw Error('Terminá la introducción.');
+   if(!Array.isArray(body.teams)||body.teams.length>8)throw Error('Lista de equipos inválida.');
+   const names=new Set();let quick=0,normal=0;
+   const snap=await room.getSnapshot();
+   const teams=body.teams.map(t=>{const name=String(t?.name||'').trim(),format=t?.format==='quick'?'quick':'normal';if(!name||name.length>40||names.has(name.toLowerCase()))throw Error('Nombre de equipo inválido.');names.add(name.toLowerCase());if(format==='quick'?++quick>3:++normal>5)throw Error('Límite de equipos alcanzado.');const valid=validateProgressTeam(record.progress,t,format,{complete:false});if(valid.ids.some(id=>id&&!snap.catalog.entities?.[id])||valid.items.some(id=>id&&!snap.catalog.items?.[id]))throw Error('Contenido no publicado.');return {name,...valid};});
+   if(teams.some(t=>!record.teams.some(old=>old.name===t.name)&&t.ids.some(Boolean)))record.progress=recordTeamCreated(record.progress);
+   record.teams=teams;
+  }else if(path==='/beta-story/internal-prepare'){
+   if(!record.progress.story.completed||!record.acknowledged)throw Error('Terminá la introducción.');
+   if(body.team){const valid=validateProgressTeam(record.progress,body.team,body.format);record.progress=setLastTeam(record.progress,valid,body.format);}
+   await room.storage.put(KEY,record);return json({ok:true,epoch:record.epoch,progression:publicProgression(record.progress)});
+  }else if(path==='/beta-story/internal-match'){
+   // Only called by authoritative match Durable Objects; never exposed by the Worker router.
+   if(body.epoch!==record.epoch||!record.progress.story.completed||!record.acknowledged)return json({ok:true,ignored:true});
+   if(!/^[a-zA-Z0-9:_-]{1,160}$/.test(body.eventId||''))throw Error('Operación inválida.');
+   const key='match:'+body.eventId;if(!record.receipts[key]){const before=record.progress.mass;record.progress=recordProgressMatch(record.progress,body.entry);record.receipts[key]={credited:true,earnedMass:record.progress.mass-before};}result=record.receipts[key];
+  }
   else if(path==='/beta-story/acknowledge'){
    if(!record.progress.story.completed)throw Error('La introducción no ha terminado.');record.acknowledged=true;
   }else if(path==='/beta-story/start'){
@@ -56,7 +83,7 @@ export async function handleStoryDO(room,request,readLimitedJson){
   }else return json({error:'No disponible.'},404);
   // Progress and current battle committed together under Room's serialized lock.
   await room.storage.put(KEY,record);
-  return json({ok:true,...view(record)});
+  return json({ok:true,...view(record),...(result?{result}:{})});
  }catch(e){return json({error:String(e.message||e)},e.status||400);}
 }
 export async function clearStoryPreview(room){await room.storage.delete(KEY);}

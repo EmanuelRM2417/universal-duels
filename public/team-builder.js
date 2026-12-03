@@ -137,10 +137,12 @@ window.addEventListener('message',e=>{
  if(!udBuilderDraft||!udBuilderPicker||e.data.category!==udBuilderPicker.category||Number(e.data.slot)!==udBuilderPicker.index)return;
  const {category,index}=udBuilderPicker,choice=e.data.id,store=category==='entities'?'ids':'items';
  if(!catalog?.[category]?.[choice])return;
+ if(window.udBetaProgress&&!window.udBetaProgress[category==='items'?'items':'characters'].includes(choice)){udBuilderEditMessage('Todavía no has desbloqueado este contenido.');return;}
  if(udBuilderDraft[store].some((x,i)=>x===choice&&i!==index)){udBuilderEditMessage('Ese '+(category==='items'?'consumible':'personaje')+' ya está en el equipo.');return;}
  udBuilderDraft[store][index]=choice;udBuilderClosePicker();udBuilderEditMessage('');udRenderBuilderEdit();
 });
 function udPersistSavedTeams(next,successText){
+ if(window.udBetaSaveTeams&&window.udBetaProgress?.story?.completed){window.udBetaSaveTeams(next).then(()=>{udRenderTeamSelectors();udRenderBuilder();udBuilderMessage(successText);}).catch(err=>{udRenderBuilder();udBuilderMessage(err.message);});return;}
  localStorage.setItem(udTeamsKey,JSON.stringify(next));udRenderTeamSelectors();udRenderBuilder();udBuilderMessage(successText);
  udSaveAccountTeams(next).catch(err=>udBuilderMessage('Guardado en este navegador, pero falló la sincronización: '+err.message));
 }

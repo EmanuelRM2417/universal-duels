@@ -175,7 +175,7 @@ $('typeToggle').onclick=()=>{const menu=$('typeMenu');menu.hidden=!menu.hidden;$
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.catalog-type-filter')){$('typeMenu').hidden=true;$('typeToggle').setAttribute('aria-expanded','false');}});
 // Build normalized text once after loading instead of scanning all tags and move names per keystroke.
 const catalogSearchIndex=new Map(),catalogEntriesCache={entities:[],items:[]};
-let catalogFilterFrame=0;
+let catalogFilterFrame=0,pickerOwned=null;
 function prepareCatalogIndex(){
  catalogEntriesCache.entities=Object.values(data.catalog.entities||{});
  catalogEntriesCache.items=Object.values(data.catalog.items||{});
@@ -192,6 +192,7 @@ function characterSearchMatch(entry,query){const record=catalogSearchIndex.get(e
 function render(){if(!data)return;const q=normalizeText($('search').value.trim()),cat=currentCategory,
  sortKey=ENTITY_SORT_KEYS.has($('sortStat').value)?$('sortStat').value:'name',sortDir=$('sortDirection').value==='desc'?-1:1;
  const entries=catalogEntriesCache[cat].filter(e=>{
+  if(pickerOwned&&!pickerOwned[cat]?.includes(e.id))return false;
   if(cat==='entities'&&selectedType&&!(e.definition?.types||[]).includes(selectedType))return false;
   return characterSearchMatch(e,q);
  });
@@ -222,7 +223,7 @@ $('cards').addEventListener('click',event=>{const card=event.target.closest('but
 $('sortStat').onchange=render;$('sortDirection').onchange=render;
 document.querySelectorAll('.catalog-tab').forEach(b=>b.addEventListener('click',()=>setCategory(b.dataset.category)));
 $('search').oninput=()=>{cancelAnimationFrame(catalogFilterFrame);catalogFilterFrame=requestAnimationFrame(render);};
-(async()=>{try{const r=await fetch('/api/catalog',{cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'No se pudo cargar el catálogo.');data=d;prepareCatalogIndex();buildTypeMenu();setCategory(currentCategory);if(window.parent!==window)window.parent.postMessage({type:'ud-catalog-tab-viewed',category:currentCategory},location.origin);$('notice').textContent='';
+(async()=>{try{const r=await fetch('/api/catalog',{cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'No se pudo cargar el catálogo.');data=d;if(pickerCategory){const st=await fetch('/api/dev-preview/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(st?.active){const p=await fetch('/api/beta-story/read',{cache:'no-store'}).then(r=>r.json());if(p?.progression?.story?.completed)pickerOwned={entities:p.progression.characters,items:p.progression.items};}}prepareCatalogIndex();buildTypeMenu();setCategory(currentCategory);if(window.parent!==window)window.parent.postMessage({type:'ud-catalog-tab-viewed',category:currentCategory},location.origin);$('notice').textContent='';
   const itemId=params.get('item'),id=params.get('entity');if(itemId&&d.catalog.items?.[itemId]){setCategory('items');open('items',itemId);}else if(id&&d.catalog.entities?.[id])open('entities',id);
 }catch(e){$('notice').textContent='Error: '+e.message;}})();
 </script><script type="module">import {createSoundDirector} from '/audio-director.js';window.udSound=createSoundDirector();window.udSound.context('lobby');</script><script defer src="/monitor-client.js"></script><script>if(new URLSearchParams(location.search).has('battle')){const b=document.querySelector('.ud-menu-return');if(b)b.textContent='Volver al combate';}</script></body></html>

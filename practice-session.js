@@ -49,7 +49,7 @@ export function createPractice({catalog,chart={},revision,mode='singles',difficu
   const s={revision,mode,difficulty,...(story?{story}:{}),leftItems:[...leftItems],rightItems:[...rightItems],leftTeam:[...leftTeam],rightTeam:[...rightTeam],leftOrders:[],rightOrders:[],leftReplacements:[],rightReplacements:[],randomTape:[],round:1,phase:'action',status:'playing',outcome:null,updatedAt:now,expiresAt:now+PRACTICE_TTL};
   const r=run(s,catalog,chart,0);updateState(s,r);return s;
 }
-export function publicPractice(session){return {revision:session.revision,mode:session.mode,difficulty:session.difficulty,round:session.round,phase:session.phase,status:session.status,outcome:session.outcome,expiresAt:session.expiresAt,state:{...session.lastState,items:{left:[...(session.leftItems||[])],right:[]},usedItems:session.lastState?.usedItems||{left:[],right:[]}},lastTurnLogs:session.lastTurnLogs||[],visualEvents:session.visualEvents||[]};}
+export function publicPractice(session){return {revision:session.revision,mode:session.mode,difficulty:session.difficulty,round:session.round,phase:session.phase,status:session.status,outcome:session.outcome,...(session.preview?{format:session.format,earnedMass:session.earnedMass||0}:{}),expiresAt:session.expiresAt,state:{...session.lastState,items:{left:[...(session.leftItems||[])],right:[]},usedItems:session.lastState?.usedItems||{left:[],right:[]}},lastTurnLogs:session.lastTurnLogs||[],visualEvents:session.visualEvents||[]};}
 function validateOrders(session,order,catalog){
   const state=session.lastState,active=state.leftActive.filter(x=>x.hp>0),selected=Array.isArray(order?.actions)?order.actions:[order];
   const actions=[],reservedItems=new Set();

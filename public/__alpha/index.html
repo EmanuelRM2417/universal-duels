@@ -715,7 +715,7 @@ function udStatDelta(before,after,slot){
  if(!before||!after)return [];
  return Object.keys(UD_STAT_NAMES).map(stat=>({stat,delta:udStage(after,stat)-udStage(before,stat),side:after.side,teamIndex:after.teamIndex,slot})).filter(x=>x.delta);
 }
-function udStageBursts(u,slot){const now=Date.now();return(udStatBursts.get(udStatKey(u,slot))||[]).filter(x=>now-x.at<2700).map((x,i)=>`<span class="battle-stat-burst ud-stat-card ${x.delta>0?'up':'down'}" style="--ud-stat-duration:${x.duration||2000}ms;top:${i*27}px"><span class="ud-stat-chevron" aria-hidden="true"></span><span class="ud-stat-name">${UD_STAT_NAMES[x.stat]||x.stat||'Estadística'}</span><strong class="ud-stat-value">${x.delta>0?'+':'−'}${Math.abs(x.delta)}</strong></span>`).join('');}
+function udStageBursts(u,slot){const now=Date.now();return(udStatBursts.get(udStatKey(u,slot))||[]).filter(x=>now-x.at<2700).map((x,i)=>`<span class="battle-stat-burst ud-stat-card ${x.delta>0?'up':'down'}" data-fx-id="${x.at}:${x.stat}:${x.delta}:${i}" style="--ud-stat-duration:${x.duration||2000}ms;top:${i*27}px"><span class="ud-stat-chevron" aria-hidden="true"></span><span class="ud-stat-name">${UD_STAT_NAMES[x.stat]||x.stat||'Estadística'}</span><strong class="ud-stat-value">${x.delta>0?'+':'−'}${Math.abs(x.delta)}</strong></span>`).join('');}
 function udStatFromLine(line){
  const m=String(line).match(/^((?:PS|Ataque(?: especial)?|Defensa(?: especial)?|Velocidad|Precisión|Evasión|Prob(?:abilidad)?\.? de crítico)) de (.+?) (subió \+|bajó -)(\d+)\.$/);
  if(!m)return[];const u=findUnitByIdentity(m[2]);if(!u)return[];

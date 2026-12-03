@@ -33,7 +33,10 @@
     current.style.cssText = incoming.style.cssText;
     for (const selector of ['.battle-nameplate', '.battle-stat-layer']) {
       const existing = current.querySelector(selector), replacement = incoming.querySelector(selector);
-      if (existing && replacement) existing.replaceWith(replacement);
+      if (existing && replacement) {
+        if(selector==='.battle-stat-layer' && existing.innerHTML===replacement.innerHTML)continue;
+        existing.replaceWith(replacement);
+      }
     }
     const sprite = unitSprite(current), fresh = unitSprite(incoming);
     if (sprite && fresh) {

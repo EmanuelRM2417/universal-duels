@@ -150,6 +150,8 @@ function inflictDamage(target,amount,state,source='move'){
   if(state.story){
     const enemySource=state.damageCauserSide===1||(state.damageCauserSide==null&&state.currentSourceKind&&state.currentSourceOwnerSide!==undefined&&sideIndex(state.currentSourceOwnerSide)===1);
     if(target.side==='left'&&enemySource)amount=Math.max(1,integer(amount*state.story.waves[state.story.wave].damage));
+    const playerSource=state.damageCauserSide===0||(state.damageCauserSide==null&&state.currentSourceKind&&state.currentSourceOwnerSide!==undefined&&sideIndex(state.currentSourceOwnerSide)===0);
+    if(target.side==='right'&&playerSource)amount=Math.max(1,integer(amount*1.25));
     // Preserve KOs except when losing the final playable ally would end the introduction.
     if(target.side==='left'&&(state.story.stage===1||state.teams[0].filter(a=>a.hp>0).length===1))amount=Math.min(amount,Math.max(0,before-1));
     if(amount<=0)return 0;
