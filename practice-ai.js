@@ -197,6 +197,7 @@ export function choosePracticeActions({battle,catalog,chart={},side='right',diff
   for(const unit of own){
     if(!unit||unit.hp<=0)continue;
     const slot=Number(unit.activeSlot);
+    if(battle.story&&unit.effects?.some(e=>e.id==='movement_locked')){actions.push({slot,idle:true});continue;}
     const entry=catalog.entities[unit.id];
     if(!entry)throw Error('Práctica: entidad no publicada.');
     const replacement=switchCandidate(unit);
@@ -220,7 +221,7 @@ export function choosePracticeActions({battle,catalog,chart={},side='right',diff
         candidates.push({move,target,score});
       }
     }
-    if(!candidates.length)throw Error('Práctica: personaje sin acciones legales disponibles.');
+    if(!candidates.length){if(battle.story){actions.push({slot,idle:true});continue;}throw Error('Práctica: personaje sin acciones legales disponibles.');}
     candidates.sort((a,b)=>b.score-a.score||a.move.id.localeCompare(b.move.id));
     const rng=bounded(random(),0,0.999999);
     // Easy plays varied moves; advanced strongly prefers the top-ranked set.
@@ -237,5 +238,6 @@ export function choosePracticeActions({battle,catalog,chart={},side='right',diff
   if(!actions.length)throw Error('Práctica: no hay personajes activos capaces de actuar.');
   chooseConsumable({battle,catalog,side,level,actions,own,other,random,lastItemRound});
   if(battle.mode==='doubles')return{actions};
+  if(battle.story&&actions[0].idle)return {idle:true};
   return actions[0].switch!==undefined?{switch:actions[0].switch}:{move:actions[0].move,...(actions[0].item?{item:actions[0].item}:{})};
 }

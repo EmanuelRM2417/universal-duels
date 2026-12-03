@@ -1,3 +1,4 @@
+import {handleStoryDO} from './beta-story-runtime.js';
 import {previewRoute,previewSession,previewAsset,handlePreviewDO,previewAlarm} from './beta-preview-access.js';
 import {createPractice as alphaCreatePractice,advancePractice as alphaAdvancePractice} from './alpha-practice-session.js';
 import {handleProgressionDO} from './beta-progression-store.js';
@@ -72,6 +73,14 @@ async function allowCreation(request,env,kind){
   return response.ok;
 }
 export default{async fetch(request,env){const url=new URL(request.url);if(request.method==="OPTIONS")return new Response(null,{headers:cors});const devRoute=await previewRoute(request,env,url,readLimitedJson);if(devRoute)return devRoute;const devSession=await previewSession(request,env);const auth=await authRoute(request,env,url);if(auth)return auth;if(url.pathname==="/health"){try{const s=await loadPublishedContent(env);return json({ok:true,service:"Universal Duels",version:"1.0.0-alpha",revision:s.revision,source:"manual-public-patch"});}catch(e){return json({ok:false,service:"Universal Duels",version:"1.0.0-alpha",error:e.message},503);}}
+  if(url.pathname.startsWith('/api/beta-story/')){
+    if(!devSession)return json({error:'No disponible.'},404);
+    if(!['GET','POST'].includes(request.method)||request.method==='POST'&&request.headers.get('Origin')!==url.origin)return json({error:'Solicitud no autorizada.'},403);
+    const path=url.pathname.slice('/api'.length);
+    if(!['/beta-story/read','/beta-story/start','/beta-story/action','/beta-story/choose','/beta-story/reset','/beta-story/acknowledge'].includes(path))return json({error:'No disponible.'},404);
+    const stub=env.ROOMS.get(env.ROOMS.idFromName('beta-preview-session:'+devSession));
+    return stub.fetch(new Request('https://room.internal'+path,request));
+  }
   // Fondos del menú administrados desde el Editor: lista activa en KV y PNG en R2.
   // No dependen de los parches del catálogo ni de una lista fija en el frontend.
   if(url.pathname==='/api/beta-assets'||url.pathname.startsWith('/api/beta-assets/'))return devSession?betaAssetsPublic(request,env,url):json({error:'No disponible.'},404);
@@ -238,6 +247,7 @@ export class Room{
   fetch(request){return this.withRoomLock(()=>this._fetch(request));}
   async _fetch(request){const url=new URL(request.url);
     if(url.pathname.startsWith('/preview/'))return handlePreviewDO(this,request);
+    if(url.pathname.startsWith('/beta-story/'))return handleStoryDO(this,request,readLimitedJson);
     if(url.pathname.startsWith('/monitor/'))return handleMonitorDO(this,request);
     // Internal only: not mapped to any public URL until Beta battle onboarding is integrated.
     if(url.pathname.startsWith('/account-progression/'))return handleProgressionDO(this,request,readLimitedJson);

@@ -53,13 +53,13 @@ export async function handlePreviewDO(room,req){
  if(path==='/preview/session'&&req.method==='GET'){
   const x=await s.get('preview-session');return x?.expires>now?json({ok:true}):json({ok:false},403);
  }
- if(path==='/preview/revoke'&&req.method==='POST'){await s.delete('preview-session');return json({ok:true});}
+ if(path==='/preview/revoke'&&req.method==='POST'){await s.delete('preview-session');await s.delete('beta-story-preview-v1');return json({ok:true});}
  return json({error:'No disponible.'},404);
 }
 export async function previewAlarm(room){
  const s=room.storage;
  for(const [key,field] of [['preview-session','expires'],['preview-attempt','until']]){
-  const x=await s.get(key);if(x){if(x[field]<=Date.now())await s.delete(key);else await s.setAlarm(x[field]);return true;}
+  const x=await s.get(key);if(x){if(x[field]<=Date.now()){await s.delete(key);if(key==='preview-session')await s.delete('beta-story-preview-v1');}else await s.setAlarm(x[field]);return true;}
  }
  return false;
 }
@@ -70,13 +70,14 @@ export async function previewAsset(req,env,url,session){
  let path;try{path=decodeURIComponent(url.pathname);}catch{return json({error:'Ruta inválida.'},400);}
  if(path.split('/').some(p=>p==='..'||p==='.'||p.toLowerCase()==='__alpha')||path.includes('\\')||path.includes('%')||path.includes('//')||/[\x00-\x20\x7f]/.test(path)||path.length>1&&path.endsWith('/'))return json({error:'No disponible.'},404);
  if(path==='/')path='/index.html';
+ if(path.toLowerCase()==='/beta-story-menu.js'&&(!session||path!=='/beta-story-menu.js'))return json({error:'No disponible.'},404);
  // Preserve extensionless HTML links with assets html_handling=none.
  if(['/index','/practice','/catalog','/tutorial'].includes(path))path+='.html';
  if([...variants].some(p=>p===path.toLowerCase()&&p!==path))return json({error:'No disponible.'},404);
  const target=new URL(url);target.pathname=!session&&variants.has(path)?'/__alpha'+path:path;
  const headersForAsset=new Headers(req.headers);if(variants.has(path)){headersForAsset.delete('If-None-Match');headersForAsset.delete('If-Modified-Since');}
  const res=await env.ASSETS.fetch(new Request(target,{method:req.method,headers:headersForAsset}));
- if(variants.has(path)||path==='/dev-preview.js'){
+ if(variants.has(path)||path==='/dev-preview.js'||path==='/beta-story-menu.js'){
   const headers=new Headers(res.headers);headers.set('Cache-Control','private, no-store');headers.set('Vary','Cookie');return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
  }
  return res;

@@ -89,6 +89,9 @@ function meets(cond,user,target,state){
       const count=streakCounter(checked,mode,checked===user?moveId:null);
       return count>=Math.max(0,Number(min)||0)&&(max===''||count<=Number(max));
     }
+    // Match the actual executing attack, never a stale previous move or the other combatant.
+    case'used_move_type':return !!checked&&state.usedAttackContext?.actor===checked&&state.usedAttackContext.move?.definition?.type===v;
+    case'used_move_category':return !!checked&&state.usedAttackContext?.actor===checked&&state.usedAttackContext.move?.definition?.category===v;
     case'in_doubles':return state.mode==='doubles';
     case'going_to_switch':return !!checked&&state.plannedSwitches?.has(checked);
     case'first_turn_in_field':return !!checked&&checked.hp>0&&state.active[actorSide(checked)]?.includes(checked.teamIndex)&&state.round===(checked.firstFullRound??1);
@@ -136,7 +139,7 @@ function firstOpponent(state,user){return activeActors(state,1-actorSide(user))[
 function targetSet(kind,user,contextTarget,state){
   const own=activeActors(state,actorSide(user)),enemy=activeActors(state,1-actorSide(user)),partner=partnerOf(state,user);
   switch(kind){
-    case'self':return[user];case'ally':return partner?[partner]:[];case'ally_team':return own;case'enemy_team':return enemy;case'all':return [...own.filter(a=>a!==user),...enemy];case'all_active':return[...own,...enemy];case'enemy_direct':case'enemy_inverse':{const ownSlot=state.active[actorSide(user)].indexOf(user.teamIndex);const slot=state.mode==='doubles'&&kind==='enemy_inverse'?1-ownSlot:ownSlot;const idx=state.active[1-actorSide(user)]?.[Math.max(0,slot)];const opponent=state.teams[1-actorSide(user)]?.[idx];return opponent?.hp>0?[opponent]:[];}case'attacker':return contextTarget&&contextTarget.hp>0?[contextTarget]:[];case'target':return contextTarget&&contextTarget.hp>0?[contextTarget]:[];default:return contextTarget&&contextTarget.hp>0?[contextTarget]:enemy.slice(0,1);
+    case'self':return[user];case'ally':return partner?[partner]:[];case'ally_team':return own;case'enemy_team':return enemy;case'all':return [...own.filter(a=>a!==user),...enemy];case'all_active':return[...own,...enemy];case'enemy_direct':case'enemy_inverse':{const ownSlot=state.active[actorSide(user)].indexOf(user.teamIndex);const slot=state.mode==='doubles'&&kind==='enemy_inverse'?1-ownSlot:ownSlot;const idx=state.active[1-actorSide(user)]?.[Math.max(0,slot)];const opponent=state.teams[1-actorSide(user)]?.[idx];return opponent?.hp>0?[opponent]:state.story?enemy.slice(0,1):[];}case'attacker':return contextTarget&&contextTarget.hp>0?[contextTarget]:[];case'target':return contextTarget&&contextTarget.hp>0?[contextTarget]:[];default:return contextTarget&&contextTarget.hp>0?[contextTarget]:enemy.slice(0,1);
   }
 }
 // Protección letal determinista: cada impacto se evalúa por separado.
@@ -144,6 +147,13 @@ function inflictDamage(target,amount,state,source='move'){
   ensureActorRuntime(target);
   const before=target.hp;
   if(before<=0||amount<=0)return 0;
+  if(state.story){
+    const enemySource=state.damageCauserSide===1||(state.damageCauserSide==null&&state.currentSourceKind&&state.currentSourceOwnerSide!==undefined&&sideIndex(state.currentSourceOwnerSide)===1);
+    if(target.side==='left'&&enemySource)amount=Math.max(1,integer(amount*state.story.waves[state.story.wave].damage));
+    // Preserve KOs except when losing the final playable ally would end the introduction.
+    if(target.side==='left'&&(state.story.stage===1||state.teams[0].filter(a=>a.hp>0).length===1))amount=Math.min(amount,Math.max(0,before-1));
+    if(amount<=0)return 0;
+  }
   const lethal=amount>=before;
   if(lethal){
     // Las habilidades neutralizadas no participan; las protecciones por efectos sí.
@@ -196,7 +206,7 @@ function performSecondaryAttack(rule,user,contextTarget,state,depth,sourceOverri
   if(spec.type!=='neutral'&&!state.chart?.[spec.type]&&!['fuego','agua','planta','roca','rayo','hielo','viento','espectro','divinidad','mente','agilidad','guerra','valor','luz','oscuridad','veneno','dragon','metal','tecnologia','encanto'].includes(spec.type))return;
   state.extraAttackDepth=(state.extraAttackDepth||0)+1;
   state.extraAttacksThisRound=(state.extraAttacksThisRound||0)+1;
-  const saveKeys=['currentSourceName','currentSourceId','currentSourceKind','currentSourceActor','currentSourceOwnerSide','currentSourceOwnerIndex','currentRuleEvent','currentRuleKey','currentReceivedMove','currentAttackActor','currentAttackMove','attackModifiers','forceMiss','preventAction','lastDamage','damageBonus'];
+  const saveKeys=['currentSourceName','currentSourceId','currentSourceKind','currentSourceActor','currentSourceOwnerSide','currentSourceOwnerIndex','currentRuleEvent','currentRuleKey','currentReceivedMove','currentAttackActor','currentAttackMove','usedAttackContext','attackModifiers','forceMiss','preventAction','lastDamage','damageBonus'];
   const prior=Object.fromEntries(saveKeys.map(k=>[k,state[k]]));
   const source=sourceOverride||state.currentSourceName||'Efecto';
   const recipients=targetSet(spec.target||rule.target||'target',user,contextTarget,state).filter(t=>t?.hp>0);
@@ -205,6 +215,7 @@ function performSecondaryAttack(rule,user,contextTarget,state,depth,sourceOverri
   try{
     const definition={...spec};state.currentAttackActor=user;
     state.currentAttackMove={id:`secondary-${state.extraAttacksThisRound}`,name:source,definition};
+    state.usedAttackContext={actor:user,move:state.currentAttackMove};
     state.attackModifiers={power:[],accuracy:[],critical:[],final:[]};state.forceMiss=false;state.damageBonus=0;
     state.currentSourceName=source;state.currentSourceKind='impacto-secundario';state.currentSourceId=state.currentAttackMove.id;
     state.currentSourceActor=user.name;state.currentSourceOwnerSide=user.side;state.currentSourceOwnerIndex=user.teamIndex;
@@ -245,7 +256,7 @@ function performSecondaryAttack(rule,user,contextTarget,state,depth,sourceOverri
       const actual=inflictDamage(defender,damage,state,'move');state.damageCauserSide=null;
       state.lastDamage={attackerSide:user.side,attackerTeamIndex:user.teamIndex,defenderSide:defender.side,defenderTeamIndex:defender.teamIndex,amount:actual,moveId:'secondary-attack'};
       defender.lastHitType=spec.type;
-      state.log.push(`${battleLogName(defender)} recibe ${damage} de daño.`);
+      state.log.push(`${battleLogName(defender)} recibe ${state.story?actual:damage} de daño.`);
       state.pushVisualUnit?.(defender);
       state.currentReceivedMove={type:spec.type,category:spec.category,moveId:'secondary-attack'};
       ownRules('on_hit',defender);
@@ -323,6 +334,7 @@ function action(rule,user,contextTarget,state,depth){
   if(act.type==='swap_positions'){
     if(state.mode!=='doubles')return;
     const side=rule.target==='enemy_team'?1-actorSide(user):actorSide(user);
+    if(state.story&&(side===1||state.story.lockSwitch))return;
     if(state.active[side]?.length!==2||state.active[side].some(i=>state.teams[side][i]?.hp<=0))return;
     [state.active[side][0],state.active[side][1]]=[state.active[side][1],state.active[side][0]];
     state.log.push(`Las posiciones del equipo ${side===actorSide(user)?'aliado':'rival'} se intercambiaron.`);
@@ -496,6 +508,7 @@ function action(rule,user,contextTarget,state,depth){
       const owner=switchTargetOwner(state,t),slot=state.active[owner].findIndex(i=>i===t.teamIndex),mode=act.switchMode==='manual'?'manual':'random';
       // A KO requires a KO replacement, not an additional switch effect.
       if(slot<0||t.hp<=0)continue;
+      if(state.story&&(owner===1||state.story.stage===1||state.story.lockSwitch))continue;
       // No expulsar al reemplazo de un personaje que ya abandonó esta posición
       // durante la misma ronda por otro movimiento o por un cambio anterior.
       if(state.currentSourceKind==='objeto'&&state.changedSlotsThisRound?.has(`${owner}:${slot}`))continue;
@@ -595,6 +608,12 @@ function restrictedMove(effect,move){
   return categories.includes(definition.category)||types.includes(definition.type);
 }
 function executeMove(attacker,move,orderTarget,state,switchChoice=null){
+  const previous=state.usedAttackContext;
+  state.usedAttackContext={actor:attacker,move};
+  try{return executeMoveWithContext(attacker,move,orderTarget,state,switchChoice);}
+  finally{state.usedAttackContext=previous;}
+}
+function executeMoveWithContext(attacker,move,orderTarget,state,switchChoice=null){
   ensureActorRuntime(attacker);const d=move.definition;if(attacker.hp<=0||!state.active[actorSide(attacker)].includes(attacker.teamIndex)||state.invalidatedTurnActors?.has(attacker))return;
   if((attacker.cooldowns[move.id]||0)>0){state.log.push(`${battleLogName(attacker)} no puede usar ${move.name}: quedan ${attacker.cooldowns[move.id]} turnos de cooldown.`);return;}
   if([...(attacker.effects||[]),...(attacker.environmentMoveRestrictions||[])].some(e=>e.id==='restrict_moves'&&!ownerSuppressed(e,state,attacker)&&restrictedMove(e,move))){state.log.push(`${battleLogName(attacker)} no puede usar ${move.name}: movimiento restringido.`);return;}
@@ -659,7 +678,7 @@ function executeMove(attacker,move,orderTarget,state,switchChoice=null){
         let bonus=(attacker.types.includes(d.type)?.2:0)+rel.bonus;
         if(charge)bonus+=counter*Number(charge.damagePerStack??10)/100;
         if(state.random()*100<criticalChance(modifiedValue(Number(d.criticalChance??0),state.attackModifiers.critical,[0,100]),attacker)){bonus+=.5;state.log.push(`${battleLogName(attacker)} hizo un golpe crítico contra ${battleLogName(defender)}.`);}
-        damage=Math.max(0,integer(Math.max(1,integer(modifiedValue(raw*(1+bonus+state.damageBonus),state.attackModifiers.final,[0,999999])))*receivedDamageFactor(defender,{type:d.type,category:d.category,targeting:normalizeMoveTarget(d)},state)));state.damageCauserSide=actorSide(attacker);const actualDamage=inflictDamage(defender,damage,state,'move');state.damageCauserSide=null;state.lastDamage={attackerSide:attacker.side,attackerTeamIndex:attacker.teamIndex,defenderSide:defender.side,defenderTeamIndex:defender.teamIndex,amount:actualDamage,moveId:move.id};chainDamage+=actualDamage;defender.lastHitType=d.type;state.log.push(multi?`${battleLogName(defender)} recibió ${damage} de daño (golpe ${hit}).`:`${battleLogName(defender)} recibe ${damage} de daño.`);state.pushVisualUnit?.(defender);
+        damage=Math.max(0,integer(Math.max(1,integer(modifiedValue(raw*(1+bonus+state.damageBonus),state.attackModifiers.final,[0,999999])))*receivedDamageFactor(defender,{type:d.type,category:d.category,targeting:normalizeMoveTarget(d)},state)));state.damageCauserSide=actorSide(attacker);const actualDamage=inflictDamage(defender,damage,state,'move');state.damageCauserSide=null;if(state.story)damage=actualDamage;state.lastDamage={attackerSide:attacker.side,attackerTeamIndex:attacker.teamIndex,defenderSide:defender.side,defenderTeamIndex:defender.teamIndex,amount:actualDamage,moveId:move.id};chainDamage+=actualDamage;defender.lastHitType=d.type;state.log.push(multi?`${battleLogName(defender)} recibió ${damage} de daño (golpe ${hit}).`:`${battleLogName(defender)} recibe ${damage} de daño.`);state.pushVisualUnit?.(defender);
         successfulHit=true;attacker.consecutiveCounters.streakHits=(attacker.consecutiveCounters.streakHits||0)+1;
         moveCounts.streakHits=(moveCounts.streakHits||0)+1;
         if(!moveCounts.registeredHitThisUse){
@@ -721,11 +740,11 @@ function tick(a,state){ensureActorRuntime(a);
   }
   if(a.status?.turns>0&&--a.status.turns===0){const old=a.status.id;a.status=null;clearStatusLinkedEffects(a,old);state?.log.push(`${battleLogName(a)} deja de tener ${state?.catalog?.statuses?.[old]?.name||old}.`);state?.refreshStatus?.();state?.refreshPassives?.();state?.pushVisualUnit?.(a);}}
 
-export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=[],chart={},catalog,turns=10,randomTape=[],randomSource,weather='',field='',scenario='',leftMove='',rightMove='',leftOrders=[],rightOrders=[],leftReplacements=[],rightReplacements=[],mode='singles',resume=null,replacementsOnly=false,includeCheckpoint=false,autoResolveSwitchSides=[]}){
+export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=[],chart={},catalog,turns=10,randomTape=[],randomSource,weather='',field='',scenario='',leftMove='',rightMove='',leftOrders=[],rightOrders=[],leftReplacements=[],rightReplacements=[],mode='singles',resume=null,replacementsOnly=false,includeCheckpoint=false,autoResolveSwitchSides=[],story=null}){
   mode=mode==='doubles'?'doubles':'singles';if(!Number.isInteger(turns)||turns<0||turns>300)throw Error('Rondas entre 0 y 300.');if(!Array.isArray(randomTape)||randomTape.length>30000||randomTape.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0||v>=1))throw Error('Historial RNG inválido.');
   const tape=randomTape.slice();let cursor=resume&&tape.length>=resume.randomCursor?resume.randomCursor:0;const fresh=typeof randomSource==='function'?randomSource:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;const random=()=>{if(cursor<tape.length)return tape[cursor++];const v=fresh();if(!Number.isFinite(v)||v<0||v>=1)throw Error('RNG inválido.');tape.push(v);cursor++;return v;};
   const load=(id,side,teamIndex)=>{const e=catalog.entities[id];if(!e)throw Error('Entidad no encontrada: '+id);const d=e.definition,moves=[...(d.moveIds||[]),d.uniqueMoveId].map(mid=>{const m=catalog.moves[mid];if(!m)throw Error('Ataque inexistente: '+mid);return m;}),abilities=[d.globalAbilityId,d.uniqueAbilityId].map(aid=>{const a=catalog.abilities[aid];if(!a)throw Error('Habilidad inexistente: '+aid);return a;});return actor(e,moves,abilities,side,teamIndex);};
-  const parseTeam=(value,single,side)=>{const ids=value===undefined?[single]:value;if(!Array.isArray(ids)||ids.length<1||ids.length>8||ids.some(id=>typeof id!=='string')||new Set(ids).size!==ids.length)throw Error('El equipo '+side+' debe tener entre 1 y 8 entidades diferentes.');if(mode==='doubles'&&ids.length<2)throw Error('Doubles requiere al menos dos entidades por equipo.');return ids;};
+  const parseTeam=(value,single,side)=>{const ids=value===undefined?[single]:value;if(!Array.isArray(ids)||ids.length<1||ids.length>8||ids.some(id=>typeof id!=='string')||new Set(ids).size!==ids.length)throw Error('El equipo '+side+' debe tener entre 1 y 8 entidades diferentes.');if(mode==='doubles'&&ids.length<2&&!story)throw Error('Doubles requiere al menos dos entidades por equipo.');return ids;};
   const ids=[parseTeam(leftTeam,left,'izquierdo'),parseTeam(rightTeam,right,'derecho')];
   const validateItemIds=(value,label)=>{if(!Array.isArray(value)||value.length>3||new Set(value).size!==value.length||value.some(id=>typeof id!=='string'||!catalog.items?.[id]))throw Error('Consumibles inválidos del equipo '+label+'.');return [...value];};
   const itemLists=resume?.itemLists?structuredClone(resume.itemLists):[validateItemIds(leftItems,'izquierdo'),validateItemIds(rightItems,'derecho')];
@@ -733,8 +752,12 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   if(resume&&(!Number.isInteger(resume.round)||resume.round<0||resume.round>turns||resume.mode!==mode))throw Error('Checkpoint del combate incompatible.');
   const teams=resume?structuredClone(resume.teams):ids.map((arr,s)=>arr.map((id,i)=>load(id,s,i)));
   if(teams.length!==2||teams.some((t,i)=>t.length!==ids[i].length||t.some((a,j)=>a.id!==ids[i][j])))throw Error('Equipo incompatible con checkpoint.');
-  const active=resume?structuredClone(resume.active):(mode==='doubles'?[[0,1],[0,1]]:[[0],[0]]);
-  const state={mode,chart,catalog,teams,active,itemLists,usedItems,activeConsumableRules:structuredClone(resume?.activeConsumableRules||[]),weather:resume?.weather||'',field:resume?.field||'',scenario:resume?.scenario||'',
+  const narrative=story?structuredClone(resume?.story||{...story,wave:0,forcedDone:[],requiredId:null,lockSwitch:false}):null;
+  const count=narrative?.waves[0]?.activeCount|| (mode==='doubles'?2:1);
+  const active=resume?structuredClone(resume.active):(mode==='doubles'?[[0,1],Array.from({length:Math.min(count,ids[1].length)},(_,i)=>i)]:[[0],[0]]);
+  const scaleStoryEnemy=(a,wave)=>{a.maxHp=Math.max(1,integer(a.maxHp*wave.hp));a.hp=a.maxHp;};
+  if(narrative&&!resume)for(const a of teams[1])scaleStoryEnemy(a,narrative.waves[0]);
+  const state={mode,story:narrative,chart,catalog,teams,active,itemLists,usedItems,activeConsumableRules:structuredClone(resume?.activeConsumableRules||[]),weather:resume?.weather||'',field:resume?.field||'',scenario:resume?.scenario||'',
     weatherTurns:resume?.weatherTurns||0,fieldTurns:resume?.fieldTurns||0,scenarioTurns:resume?.scenarioTurns||0,
     deferredEffects:structuredClone(resume?.deferredEffects||[]),
     round:resume?.round||0,lastDamage:resume?.lastDamage||null,damageBonus:0,random,log:[],timeline:[],visualEvents:[],
@@ -806,7 +829,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
     state.deferredEffects=state.deferredEffects.filter(job=>!(job.ownerSide===s&&job.ownerIndex===leaving.teamIndex));
     state.changedSlotsThisRound?.add(`${s}:${slot}`);resetSwitchStages(leaving);for(const armed of state.armedItems||[])if(armed.actor===leaving){armed.disabledRules=armed.disabledRules||[];for(const [index,rule] of (armed.item?.definition?.rules||[]).entries())if(!rule.persistOnSwitch&&!armed.disabledRules.includes(index))armed.disabledRules.push(index);}leaving.effects=leaving.effects.filter(e=>e.sourceKind!=='objeto'||e.persistOnSwitch);if(leaving.status?.sourceKind==='objeto'&&!leaving.status.persistOnSwitch)leaving.status=null;}active[s][slot]=index;const entrant=current(s,slot);if(entrant)entrant.firstFullRound=Math.max(1,(state.round||0)+1);state.forcedSwitches=state.forcedSwitches.filter(f=>!(sideIndex(f.side)===s&&Number(f.slot)===slot));syncMirrorTags();state.log.push(`${forced?label+': ':label+': '}${battleLogName(current(s,slot))} entra al campo.`);state.pushVisualUnit(current(s,slot),'switch');enter(s,slot);state.refreshEnvironment?.();state.pushVisualUnit(current(s,slot));};state.switchTo=switchTo;
   const parseAction=o=>{if(o===undefined||o===null||o==='')return null;if(typeof o==='string')return{move:o};if(typeof o!=='object'||Array.isArray(o))throw Error('Acción inválida.');if(o.idle===true)return{idle:true};if(o.switch!==undefined)return{switch:Number(o.switch)};if(o.move!==undefined)return{move:o.move,target:o.target||null,item:o.item||null,switchChoice:o.switchChoice||null};return null;};
-  const parseSideOrder=(orders,round,defaultMove)=>{const raw=orders[round-1];if(mode==='singles'){const action=raw&&Array.isArray(raw.actions)?raw.actions.find(a=>Number(a.slot??0)===0):raw;const one=parseAction(action);return[one||{move:defaultMove||''}];}if(raw&&Array.isArray(raw.actions)){return[0,1].map(slot=>parseAction(raw.actions.find(a=>Number(a.slot)===slot))||null);}if(Array.isArray(raw))return[0,1].map(i=>parseAction(raw[i]));return[null,null];};
+  const parseSideOrder=(orders,round,defaultMove,side)=>{const raw=orders[round-1];if(mode==='singles'){const action=raw&&Array.isArray(raw.actions)?raw.actions.find(a=>Number(a.slot??0)===0):raw;const one=parseAction(action);return[one||{move:defaultMove||''}];}if(raw&&Array.isArray(raw.actions)){return (state.story?active[side].map((_,i)=>i):[0,1]).map(slot=>parseAction(raw.actions.find(a=>Number(a.slot)===slot))||null);}if(Array.isArray(raw))return[0,1].map(i=>parseAction(raw[i]));return[null,null];};
   const chooseMove=(a,opponent,requested)=>{if(requested){const m=a.moves.find(m=>m.id===requested);if(!m)throw Error('El ataque '+requested+' no pertenece a '+a.name+'.');return m;}const available=a.moves.filter(m=>(a.cooldowns[m.id]||0)<=0);if(!available.length)throw Error(a.name+' no tiene movimientos disponibles por cooldown.');const useful=available.filter(m=>m.definition.category==='status'||Number(m.definition.power)<=0||!opponent?.types?.some(t=>state.chart?.[m.definition.type]?.[t]==='inmune'));const pool=useful.length?useful:available;return pool[Math.floor(random()*pool.length)];};
   if(!resume){
     for(const s of[0,1])for(let slot=0;slot<active[s].length;slot++)enter(s,slot);
@@ -914,18 +937,74 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   const environmentTimed=timing=>{for(const[key,kind]of envKinds){const id=state[key],entry=state.catalog[kind]?.[id];if(!id||!entry)continue;for(const e of entry.definition.fieldEffects||[]){if(e.timing!==timing)continue;for(const a of state.allActive())applyEnv(a,e,entry,kind);}}};
   const refreshStatus=()=>{for(const t of teams)for(const a of t){const before=JSON.stringify(a.statusStages||{});a.statusStages={};a.statusStatSources=[];if(a.status){const st=state.catalog.statuses?.[a.status.id];for(const r of st?.definition?.rules||[]){if(!['on_status','on_condition'].includes(r.event)||r.action?.type!=='stat_change'||!conditionsPass(r,a,firstOpponent(state,a),state))continue;const stat=r.action.stat,val=integer(r.action.value);if(blocksStage(a,stat,val,state))continue;a.statusStages[stat]=(a.statusStages[stat]||0)+val;a.statusStatSources.push({stat,value:val,sourceKind:'estado',sourceName:st?.name||a.status.id,sourceActor:a.name});}}if(before!==JSON.stringify(a.statusStages||{}))state.pushVisualUnit?.(a);}};state.refreshStatus=refreshStatus;refreshStatus();refreshEnvironment();
   const replacementHistory=[leftReplacements,rightReplacements];
-  const requiredSlots=s=>{if(!remaining(s))return [];const koSlots=active[s].map((idx,slot)=>({slot,a:teams[s][idx]})).filter(x=>!x.a||x.a.hp<=0).map(x=>x.slot);const forced=state.forcedSwitches.filter(f=>sideIndex(f.side)===s&&active[s][Number(f.slot)]===f.targetTeamIndex).map(f=>Number(f.slot));return [...new Set([...koSlots,...forced])].sort((a,b)=>a-b);};
+  const requiredSlots=s=>{if(!remaining(s)||(s===0&&state.story?.lockSwitch))return [];const koSlots=active[s].map((idx,slot)=>({slot,a:teams[s][idx]})).filter(x=>!x.a||x.a.hp<=0).map(x=>x.slot);const forced=state.forcedSwitches.filter(f=>sideIndex(f.side)===s&&active[s][Number(f.slot)]===f.targetTeamIndex).map(f=>Number(f.slot));return [...new Set([...koSlots,...forced])].sort((a,b)=>a-b);};
   const applyReplacementForRound=(s,round)=>{const required=requiredSlots(s);if(!required.length)return;const raw=replacementHistory[s]?.[round-1],choices=Array.isArray(raw)?raw:raw?.choices;if(!Array.isArray(choices))return;for(const slot of required){const c=choices.find(x=>Number(x.slot)===slot);if(!c)continue;switchTo(s,slot,Number(c.teamIndex),true,'Relevo');}};
+  const storyAfterRound=()=>{
+    if(!state.story)return;
+    const n=state.story;
+    if(n.stage===1){
+      for(const rule of n.forcedSwitches||[]){
+        if(n.forcedDone.includes(rule.after)||!teams[1].some(a=>a.id===rule.after&&a.hp<=0))continue;
+        n.forcedDone.push(rule.after);const i=teams[0].findIndex(a=>a.id===rule.to);
+        if(i<0||active[0][0]===i)continue;
+        const target=teams[0][i];if(target.hp<=0)target.hp=Math.max(1,Math.ceil(target.maxHp*.5));
+        n.requiredId=rule.to;state.forcedSwitches=state.forcedSwitches.filter(f=>f.side!=='left');
+        state.forcedSwitches.push({side:'left',slot:0,targetTeamIndex:active[0][0],reason:'Introducción'});
+        state.log.push('Es el turno de '+target.name+'.');
+        break;
+      }
+    }
+    if(!remaining(1)&&n.wave+1<n.waves.length){
+      const wave=n.waves[++n.wave],offset=teams[1].length;
+      // New wave actors are not instantiated before the previous wave is defeated.
+      for(const id of wave.ids){const a=load(id,1,teams[1].length);scaleStoryEnemy(a,wave);teams[1].push(a);}
+      active[1]=Array.from({length:Math.min(wave.activeCount||2,wave.ids.length)},(_,i)=>offset+i);
+      state.forcedSwitches=state.forcedSwitches.filter(f=>f.side!=='right');
+      for(let slot=0;slot<active[1].length;slot++){const a=current(1,slot);state.log.push(a.name+' entra al campo.');state.pushVisualUnit(a,'switch');enter(1,slot);}
+      if(wave.blessing){
+        const b=wave.blessing;
+        if(b.gods){
+          const gods=[n.guide,...b.gods.filter(id=>id!==n.guide)];const oldActive=[...active[0]];
+          for(const id of gods)if(!teams[0].some(a=>a.id===id))teams[0].push(load(id,0,teams[0].length));
+          for(const i of active[0])if(!gods.includes(teams[0][i]?.id)){const a=teams[0][i];resetSwitchStages(a);state.deferredEffects=state.deferredEffects.filter(job=>!(job.ownerSide===0&&job.ownerIndex===i));a.effects=a.effects.filter(e=>e.sourceKind!=='objeto'||e.persistOnSwitch);if(a.status?.sourceKind==='objeto'&&!a.status.persistOnSwitch)a.status=null;for(const armed of state.armedItems||[])if(armed.actor===a){armed.disabledRules=armed.disabledRules||[];for(const [j,rule] of (armed.item?.definition?.rules||[]).entries())if(!rule.persistOnSwitch&&!armed.disabledRules.includes(j))armed.disabledRules.push(j);}}
+          active[0]=gods.map(id=>teams[0].findIndex(a=>a.id===id));n.lockSwitch=true;for(const i of active[0]){const a=teams[0][i],wasDead=a.hp<=0;a.hp=a.maxHp;if(!oldActive.includes(i)||wasDead){a.firstFullRound=state.round+1;enter(0,active[0].indexOf(i));}}
+          state.forcedSwitches=state.forcedSwitches.filter(f=>f.side!=='left');
+        }else if(b.forceGuide){
+          const i=teams[0].findIndex(a=>a.id===n.guide);
+          if(i>=0&&!active[0].includes(i)){const a=teams[0][i];a.hp=Math.max(1,a.hp);switchTo(0,0,i,true,'Relevo');}
+        }
+        state.log.push('Hemos recibido una bendición directamente desde el Olimpo.');
+        if(b.gods)state.log.push('Somos más esta vez. La bendición no puede ser tan fuerte.');
+        for(const i of active[0]){
+          const a=teams[0][i];if(!a)continue;const recovered=a.maxHp-a.hp;a.hp=a.maxHp;
+          if(b.gods){state.log.push(a.name+' entra al campo.');state.pushVisualUnit(a,'switch');}
+          else{if(recovered>0)state.log.push(a.name+' recupera '+recovered+' PS.');state.pushVisualUnit(a);}
+          for(const stat of ['attack','defense','specialAttack','specialDefense','speed']){
+            const old=a.stages[stat]||0;a.stages[stat]=b.gods?b.stages:clamp(old+b.stages,-10,10);const delta=a.stages[stat]-old;
+            if(delta){state.log.push(statChangeText(a,stat,delta));state.pushVisualUnit(a);}
+          }
+        }
+      }
+    }
+    // The three gods remain until KO; no new voluntary switching while any survives.
+    if(n.lockSwitch){
+      const alive=active[0].filter(i=>teams[0][i]?.hp>0&&n.waves[n.wave].blessing?.gods?.includes(teams[0][i].id));
+      if(alive.length===0){n.lockSwitch=false;active[0]=active[0].slice(0,2);}
+    }
+    if(n.stage===5&&n.wave===n.waves.length-1&&!remaining(1)&&!n.finisher){n.finisher=true;state.log.push('Zeus, Poseidón y Hades combinaron el rayo, el agua y el fuego.');}
+  };
   let played=resume?.round||0;
   if(resume&&replacementsOnly){
     if(turns!==played)throw Error('Un reemplazo no debe avanzar la ronda.');
     applyReplacementForRound(0,played);applyReplacementForRound(1,played);
+    if(state.story?.requiredId&&current(0,0)?.id===state.story.requiredId)state.story.requiredId=null;
+    if(state.story){state.resolveDeaths();storyAfterRound();}
     syncMirrorTags();refreshEnvironment();snapshotRound(played);
   }
   for(let round=played+1;!replacementsOnly&&round<=turns&&remaining(0)&&remaining(1);round++){
     played=round;state.round=round;state.extraAttacksThisRound=0;
     state.invalidatedTurnActors=new Set();state.changedSlotsThisRound=new Set();state.autoEffectActorsThisRound=new Set();syncMirrorTags();state.log.push('— Ronda '+round+' —');
-    const orders=[parseSideOrder(leftOrders,round,leftMove),parseSideOrder(rightOrders,round,rightMove)];
+    const orders=[parseSideOrder(leftOrders,round,leftMove,0),parseSideOrder(rightOrders,round,rightMove,1)];
     // Las condiciones «va a cambiar» únicamente inspeccionan cambios voluntarios ya elegidos.
     state.plannedSwitches=new Set();
     for(const side of [0,1])for(let slot=0;slot<active[side].length;slot++){
@@ -1100,12 +1179,12 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
     // activos y sus contadores de disparos para las rondas siguientes.
     state.activeConsumableRules=state.armedItems.map(x=>({s:x.s,teamIndex:x.actor.teamIndex,id:x.id,activatedRound:x.activatedRound,triggerCounts:structuredClone(x.triggerCounts),disabledRules:structuredClone(x.disabledRules||[])}));
     // Los reemplazos por KO son siempre manuales: solo se aplican si el caller ya guardó la elección.
-    state.resolveDeaths();applyReplacementForRound(0,round);applyReplacementForRound(1,round);syncMirrorTags();refreshEnvironment();snapshotRound(round);
+    state.resolveDeaths();storyAfterRound();applyReplacementForRound(0,round);applyReplacementForRound(1,round);syncMirrorTags();refreshEnvironment();snapshotRound(round);
   }
   const leftAlive=remaining(0),rightAlive=remaining(1),winner=leftAlive&&!rightAlive?'left':rightAlive&&!leftAlive?'right':null,needsReplacement={left:requiredSlots(0),right:requiredSlots(1)};
   const leftActive=activeSummary(0),rightActive=activeSummary(1);
-  return{...(includeCheckpoint?{checkpoint:{mode,round:played,teams:structuredClone(teams),active:structuredClone(active),
+  return{...(includeCheckpoint?{checkpoint:{mode,...(state.story?{story:structuredClone(state.story)}:{}),round:played,teams:structuredClone(teams),active:structuredClone(active),
       weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,
       fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,lastDamage:state.lastDamage,deferredEffects:structuredClone(state.deferredEffects),
-      deathEvents:structuredClone(state.deathEvents),forcedSwitches:structuredClone(state.forcedSwitches),itemLists:structuredClone(state.itemLists),usedItems:structuredClone(state.usedItems),activeConsumableRules:structuredClone(state.activeConsumableRules),matchStats:structuredClone(state.matchStats),randomCursor:cursor}}:{}),ok:true,mode,rounds:played,winner,winnerId:winner==='left'?leftActive[0]?.id:winner==='right'?rightActive[0]?.id:null,left:leftActive[0]||summary(teams[0][0]),right:rightActive[0]||summary(teams[1][0]),leftActive,rightActive,leftActiveIndexes:[...active[0]],rightActiveIndexes:[...active[1]],items:{left:[...itemLists[0]],right:[...itemLists[1]]},usedItems:{left:[...usedItems[0]],right:[...usedItems[1]]},leftTeam:teams[0].map(summary),rightTeam:teams[1].map(summary),needsReplacement,deathEvents:state.deathEvents,forcedSwitches:state.forcedSwitches,matchStats:state.matchStats,weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,log:state.log.slice(0,2000),timeline:state.timeline,visualEvents:state.visualEvents.filter(e=>e.logIndex<2000),randomTape:tape.slice(0,cursor)};
+      deathEvents:structuredClone(state.deathEvents),forcedSwitches:structuredClone(state.forcedSwitches),itemLists:structuredClone(state.itemLists),usedItems:structuredClone(state.usedItems),activeConsumableRules:structuredClone(state.activeConsumableRules),matchStats:structuredClone(state.matchStats),randomCursor:cursor}}:{}),ok:true,...(state.story?{story:{stage:state.story.stage,wave:state.story.wave,requiredId:state.story.requiredId,lockSwitch:state.story.lockSwitch,boss:!!state.story.waves[state.story.wave].boss,finisher:!!state.story.finisher}}:{}),mode,rounds:played,winner,winnerId:winner==='left'?leftActive[0]?.id:winner==='right'?rightActive[0]?.id:null,left:leftActive[0]||summary(teams[0][0]),right:rightActive[0]||summary(teams[1][0]),leftActive,rightActive,leftActiveIndexes:[...active[0]],rightActiveIndexes:[...active[1]],items:{left:[...itemLists[0]],right:[...itemLists[1]]},usedItems:{left:[...usedItems[0]],right:[...usedItems[1]]},leftTeam:teams[0].map(summary),rightTeam:teams[1].map(summary),needsReplacement,deathEvents:state.deathEvents,forcedSwitches:state.forcedSwitches,matchStats:state.matchStats,weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,log:state.log.slice(0,2000),timeline:state.timeline,visualEvents:state.visualEvents.filter(e=>e.logIndex<2000),randomTape:tape.slice(0,cursor)};
 }
