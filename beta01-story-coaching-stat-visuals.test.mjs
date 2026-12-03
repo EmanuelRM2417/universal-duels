@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const src=readFileSync('public/practice.html','utf8');
+assert.ok(!src.includes('udStoryHint'));
+assert.ok(src.includes('dialog.showModal()')&&src.includes('await udStoryCoach()'));
+assert.ok(src.includes('udCoachMark(\'[data-ud-item="manzana"]:not(:disabled)\')'));
+const code=src.slice(src.indexOf('function udCoachSteps('),src.indexOf('async function udStoryCoach()'));
+const context=vm.createContext({catalog:{scenarios:{storm:{name:'Tormenta'}}},STAT_LABELS:{attack:'Ataque'},totalStage:(u,k)=>u.stages?.[k]||0});
+const steps=vm.runInContext(code+';udCoachSteps',context);
+const u=(id,hp=100,status=null,stages={})=>({id,hp,maxHp:100,status,stages});
+const state=(stage,round=1,extras={},left=[u('zeus')],right=[u('elemental-de-agua')],phase='action')=>({status:'playing',round,phase,state:{story:{stage,wave:0,...extras},leftTeam:[u('zeus')],leftActive:left,rightActive:right,scenario:'storm',usedItems:{left:[]}}});
+assert.deepEqual(Array.from(steps(state(1)),x=>x.id),['1:attack','1:classes']);
+assert.equal(steps(state(1,2,{requiredId:'poseidon'},[],[],'replacement'))[0].target,'.ud-team-pick:not(:disabled)');
+assert.ok(steps(state(1,2,{},[u('poseidon')])).some(x=>x.text.includes('Tormenta')));
+assert.ok(steps(state(2,2,{},[u('zeus',90,{id:'burn'},{attack:2})])).some(x=>x.id==='2:stats'));
+assert.ok(steps(state(3,2,{},[u('zeus',30)])).some(x=>x.id==='3:heal'));
+assert.ok(!steps(state(3,2,{},[u('zeus',90)])).some(x=>x.id==='3:heal'));
+assert.ok(steps(state(4,3,{wave:1})).some(x=>x.id==='4:blessing'));
+assert.ok(steps(state(5,3,{wave:1,boss:true})).some(x=>x.id==='5:boss'));
+assert.equal(steps({...state(5),status:'finished'}).length,0);
+for(const f of ['public/index.html','public/practice.html','public/__alpha/index.html','public/__alpha/practice.html']){const html=readFileSync(f,'utf8');for(const cls of ['ud-stat-card','ud-stat-chevron','ud-stat-name','ud-stat-value','--ud-stat-duration'])assert.ok(html.includes(cls),f+': '+cls);assert.ok(html.includes('parseStatNotice'),f);if(f.includes('__alpha'))assert.ok(!html.includes('udStoryCoach'));}
+const css=readFileSync('public/battle-visuals.css','utf8');assert.ok(css.includes('@keyframes udStatCardMotion')&&css.includes('prefers-reduced-motion'));
+const menu=readFileSync('public/beta-story-menu.js','utf8');assert.ok(menu.includes('card.dataset.rewardId')&&menu.includes('aria-pressed'));
+console.log('Story dialogue contexts, item cue, private separation, reward selection and stat animation parity.');

@@ -8,9 +8,9 @@ for(const name of ['index','practice']){
  assert.ok(start>=0 && end>start);
  // Helper is intentionally evaluated with fake render/sound/wait, never a network game.
  const text=html.slice(start,end);
- const screenshots=[],waits=[],sounds=[],ctx={Date,Map,Set};
+ const screenshots=[],durations=[],waits=[],sounds=[],ctx={Date,Map,Set,speedFactor:()=>1.2};
  const cache=new Map();
- const renderer=()=>screenshots.push([...cache].flatMap(([unit,changes])=>changes.map(c=>unit+':'+c.stat)));
+ const renderer=()=>{screenshots.push([...cache].flatMap(([unit,changes])=>changes.map(c=>unit+':'+c.stat)));durations.push(...[...cache.values()].flat().map(c=>c.duration));};
  if(name==='index'){
    Object.assign(ctx,{udStatBursts:cache,battleDisplayData:{},renderBattle:renderer,wait:async ms=>waits.push(ms),window:{udSound:{effect:s=>sounds.push(s)}}});
  }else{
@@ -26,7 +26,7 @@ for(const name of ['index','practice']){
  ],'Prueba del entorno');
  assert.deepEqual(screenshots[0],['left:0:speed','right:0:speed'],`${name}: all speed changes first`);
  assert.deepEqual(screenshots[1],['left:0:evasion','right:1:evasion'],`${name}: then all evasion changes`);
- assert.equal(waits.length,2);assert.ok(waits.every(v=>v===1000),"2 stat animations share one 2.5s narration beat");
+ assert.deepEqual(durations,[1200,1200,1200,1200]);assert.equal(waits.length,2);assert.ok(waits.every(v=>v===1000),"2 stat animations share one 2.5s narration beat");
  assert.deepEqual(sounds,['stat-down','stat-up']);assert.equal(cache.size,0);
  assert.match(html,/data-battle-modal="environment"/,'field/weather/scenario detail restored in left panel');
  assert.match(html,/min-height:100%!important/,'narrator fills available action panel height');

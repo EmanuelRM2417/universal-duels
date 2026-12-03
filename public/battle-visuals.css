@@ -55,3 +55,22 @@ body:has(#battleView:not(.hidden)) #battleView .battle-stage::after{
 
 /* Status chips retain contrast for both light and dark editor-defined colors. */
 .battle-status-label{color:var(--status-ink,#111)!important}
+
+/* Pixel HUD: narration-driven stat notices. No scaling of actors or changes to stats. */
+body #battleView #battleStage .battle-unit .battle-stat-layer{z-index:46!important}
+body #battleView #battleStage .battle-stat-burst.ud-stat-card{
+ --ud-stat-accent:#8de7b5;--ud-stat-shadow:#1b614c;--ud-stat-motion:-10px;
+ display:grid!important;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:6px!important;
+ width:max-content;max-width:min(174px,29vw);padding:6px 8px!important;border:1px solid var(--ud-stat-accent)!important;
+ border-left:3px solid var(--ud-stat-accent)!important;border-radius:2px!important;background:#111c29f5!important;
+ color:#f6f5ed!important;font-size:clamp(9px,1.5vw,13px)!important;line-height:1.15;text-shadow:none!important;
+ box-shadow:2px 3px 0 #070d17b5,0 0 12px var(--ud-stat-shadow)!important;
+ scale:1!important;transform:translateX(-50%);animation:udStatCardMotion var(--ud-stat-duration,2000ms) ease-out both!important;
+}
+body #battleView #battleStage .battle-stat-burst.ud-stat-card.down{--ud-stat-accent:#ff9b9c;--ud-stat-shadow:#773e47;--ud-stat-motion:10px}
+.ud-stat-card .ud-stat-name{white-space:normal;font-weight:700;min-width:0;overflow-wrap:normal}
+.ud-stat-card .ud-stat-value{font-size:1.23em;font-variant-numeric:tabular-nums;color:var(--ud-stat-accent);white-space:nowrap}
+.ud-stat-chevron{width:10px;height:16px;background:var(--ud-stat-accent);clip-path:polygon(50% 0,100% 42%,77% 42%,77% 100%,23% 100%,23% 42%,0 42%)}
+.ud-stat-card.down .ud-stat-chevron{transform:rotate(180deg)}
+@keyframes udStatCardMotion{0%{opacity:0;transform:translate(-50%,calc(-1 * var(--ud-stat-motion))) scale(.92)}13%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,var(--ud-stat-motion))}}
+@media(prefers-reduced-motion:reduce){body #battleView #battleStage .battle-stat-burst.ud-stat-card{animation:none!important;opacity:1;transform:translateX(-50%)}}
