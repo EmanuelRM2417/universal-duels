@@ -1,7 +1,7 @@
 /* Alpha 1.0 — equipo visual de sala; no modifica el editor de equipos guardados. */
 (()=>{'use strict';
  const mount=document.getElementById('udRoomTeamMount');if(!mount||!window.UDTeamChooser)return;
- function saved(){return typeof udSavedTeams==='function'?udSavedTeams():[];}
+ function saved(){return typeof udSavedTeams==='function'?udSavedTeams().filter(t=>t?.format!=='quick'):[];}
  const chooser=UDTeamChooser.create({mount:'udRoomTeamMount',catalog:()=>catalog,revision:()=>revision,loadTeams:()=>saved(),doneLabel:'Listo',onDone:async draft=>{
   if(!room)throw Error('No hay una sala activa.');
   if(room.teamMode==='random')throw Error('El modo aleatorio está activo.');

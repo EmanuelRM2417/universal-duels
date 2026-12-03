@@ -31,3 +31,13 @@
 .ud-chooser-picker{height:90dvh}
 .ud-chooser-picker iframe{width:100%;flex:1;min-height:0;border:0;background:#141725}
 @media(max-width:660px){.ud-chooser-visual,.ud-team-card-visual{grid-template-columns:minmax(0,4fr) minmax(48px,1fr);gap:5px}.ud-chooser-visual .ud-team-slot-grid,.ud-chooser-card .ud-team-slot-grid,.ud-chooser-visual .ud-team-item-grid,.ud-chooser-card .ud-team-item-grid{gap:3px}.ud-chooser-visual .ud-chooser-slot{min-height:58px;padding:2px}.ud-chooser-slot>.ud-team-add{font-size:24px}.ud-chooser-card .ud-chooser-slot{min-height:42px}.ud-chooser-card .ud-team-card-content{gap:5px}.ud-chooser-use{min-width:56px!important;width:60px!important;font-size:11px!important}}
+
+/* Constructor Beta: dos formatos; los dos lugares iniciales mantienen orden de equipo. */
+.ud-team-formats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.ud-team-formats button[aria-pressed=true]{border-color:#e4af54!important;color:#fce6a0}
+.ud-team-format-picker{max-width:min(420px,90vw);width:100%;padding:18px;background:#20273e;color:#f7f5e9;border:3px solid #68799a;box-shadow:6px 6px 0 #080a14}
+.ud-team-format-picker::backdrop{background:#080b16b8}
+.ud-team-format-picker button{display:block;width:100%;margin:8px 0}
+.ud-team-slot-grid[data-format=quick]{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+.ud-team-item-grid[data-format=quick]{grid-template-rows:repeat(2,minmax(0,1fr))!important}
+.ud-team-slot[data-starter="1"]{border-color:#e4af54!important}.ud-team-slot[data-starter="2"]{border-color:#87a7cd!important}

@@ -1,0 +1,980 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#11131d"><title>Universal Duels — Alpha 1.0</title>
+<style>
+:root{--bg:#0e1018;--panel:#1b1e2c;--panel2:#25293b;--line:#3a3f57;--text:#f4f2ff;--muted:#a9acc2;--accent:#a99bff;--good:#72dfae;--warn:#f5c66b;--bad:#ef7889}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -20%,#292744,#0e1018 52%);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#30344a;color:white;border-radius:10px;padding:10px 13px;font-weight:700}button:hover{border-color:#7770a7}button:disabled{opacity:.38;cursor:not-allowed}.primary{background:#5c5193;border-color:#897bd5}.danger{background:#572c38;border-color:#864352}.wrap{max-width:1650px;margin:auto;padding:18px}#home,#lobby{max-width:1150px;margin-left:auto;margin-right:auto}.top{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand-logo{width:70px;height:70px;object-fit:contain;filter:drop-shadow(0 10px 20px #0006)}.brand-text{display:flex;flex-direction:column}.brand h1{font-size:22px;margin:0}.brand small,.muted{color:var(--muted)}.badge{padding:6px 10px;border:1px solid #6d6594;border-radius:999px;color:#d9d2ff;font-size:12px}.panel{background:linear-gradient(160deg,#202334,#171a27);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 15px 40px #0003}.hidden{display:none!important}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input{width:100%;padding:12px;border:1px solid #454a65;border-radius:10px;background:#11131d;color:white}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.status{min-height:22px;color:var(--muted)}.error{color:#ff9aa8}.good{color:#8de9c0}.roomcode{font-size:24px;letter-spacing:5px;font-weight:900}.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}.player-card{padding:12px;border:1px solid var(--line);border-radius:12px;background:#151824}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#666;margin-right:6px}.dot.on{background:var(--good)}.toggle-group{display:flex;gap:7px;flex-wrap:wrap}.toggle-group button[aria-pressed="true"]{background:#65599d;border-color:#a99bff}.team-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,.6fr);gap:16px}.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;max-height:470px;overflow:auto}.entity{display:flex;gap:9px;align-items:center;text-align:left;background:#171a26;padding:9px}.entity.selected{border-color:var(--accent);background:#282642}.thumb{width:54px;height:54px;overflow:hidden;position:relative;flex:none}.thumb img{position:absolute;height:54px;width:108px;left:0;image-rendering:pixelated;object-fit:fill}.entity strong{display:block}.types{font-size:11px;color:#b6b4ca}.team-slots{display:grid;grid-template-columns:1fr 1fr;gap:7px}.team-slot{min-height:62px;border:1px dashed #5a5f7d;border-radius:10px;background:#151824;padding:8px;display:flex;align-items:center;gap:7px}.team-slot[draggable="true"]{cursor:grab}.team-slot.drag-over{border-color:#c4baff;background:#292642}.team-slot .n{font-weight:900;color:#9389c8}.team-slot .remove{margin-left:auto;padding:3px 7px}.team-disabled{opacity:.4;pointer-events:none;filter:grayscale(.5)}
+.battle-shell{margin-top:18px;border:1px solid #3d405c;border-radius:18px;overflow:hidden;background:#121522;box-shadow:0 18px 42px #07081255}.battle-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;background:#1a1d2d;border-bottom:1px solid #343750}.battle-toolbar button{width:auto;margin:0;padding:9px 12px}.battle-toolbar .spacer{flex:1}.battle-stage{position:relative;min-height:590px;overflow:hidden;background:linear-gradient(#242942 0 58%,#373b42 58% 61%,#252a31 61%);perspective:800px}.battle-stage::after{content:"";position:absolute;left:8%;right:8%;bottom:7%;height:34%;border-radius:50%;background:radial-gradient(ellipse,#3b4148 0 42%,#2d3238 43% 60%,transparent 61%);opacity:.72}.battle-unit{position:absolute;z-index:2;width:min(31%,290px);transition:transform .24s ease,filter .18s ease}.battle-unit.enemy.slot-0{right:4%;top:5%}.battle-unit.enemy.slot-1{right:27%;top:5%;transform:none}.battle-unit.player.slot-0{left:4%;bottom:7%}.battle-unit.player.slot-1{left:27%;bottom:7%;transform:none}.battle-sprite-window{width:190px;height:190px;overflow:hidden;position:relative;margin:auto;filter:drop-shadow(0 14px 8px #0008)}.battle-sprite-sheet{position:absolute;top:var(--sprite-top,0);left:var(--sprite-left,0);width:var(--sprite-width,auto);height:var(--sprite-height,auto);max-width:none;max-height:none;image-rendering:pixelated;transform:translateZ(0)}.battle-nameplate{background:#f3f0e8;color:#1a1b22;border:4px solid #30313b;border-radius:14px;padding:8px 10px;box-shadow:0 5px 0 #1117;max-width:260px;margin:auto}.battle-nameplate strong{display:flex;justify-content:space-between;gap:10px}.battle-hp-track{height:12px;border:2px solid #272832;border-radius:9px;overflow:hidden;background:#8b2f38;margin-top:6px}.battle-hp-fill{height:100%;background:#4caf65;transition:width 1.15s linear!important}.battle-hp-text{font-size:11px;text-align:right;margin-top:3px}.battle-message{position:absolute;z-index:8;left:3%;right:3%;bottom:2%;min-height:72px;background:#f6f3e9;color:#20212a;border:5px double #333743;border-radius:12px;padding:14px 18px;font-weight:700;font-size:16px;box-shadow:0 6px 0 #0c0d14aa}.battle-unit.anim-physical.player{animation:physicalRight .55s ease}.battle-unit.anim-physical.enemy{animation:physicalLeft .55s ease}.battle-unit.anim-special{animation:specialPulse .55s ease}.battle-unit.anim-hit{animation:hitShake .38s ease}.battle-unit.anim-status{animation:statusOrbit .7s ease}@keyframes physicalRight{0%,100%{filter:none}45%{filter:brightness(1.5);translate:80px -30px}}@keyframes physicalLeft{0%,100%{filter:none}45%{filter:brightness(1.5);translate:-80px 30px}}@keyframes specialPulse{0%,100%{filter:none}20%{filter:brightness(1.5)}40%{filter:drop-shadow(0 0 18px #fff)}60%{filter:brightness(1.7)}80%{filter:none}}@keyframes hitShake{0%,100%{translate:0;filter:brightness(1)}25%{translate:-9px;filter:brightness(1.8)}50%{translate:9px}75%{translate:-5px}}@keyframes statusOrbit{0%,100%{filter:none}50%{filter:drop-shadow(0 0 16px #fff) brightness(1.4)}}.battle-actions{position:absolute;z-index:9;right:3%;bottom:2%;width:min(500px,58%);padding:8px}.battle-move-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px}.battle-move{min-height:58px;text-align:left;padding:7px 11px;border:1px solid #5d6284;border-radius:12px;background:#272b42;color:#fff}.battle-move strong,.battle-move small{display:block}.battle-move small{opacity:.75;margin-top:4px}.battle-move.show-info small{font-size:10px;line-height:1.3}.battle-command-left{position:absolute;z-index:10;left:3%;bottom:2%;display:grid;grid-template-columns:76px;grid-template-rows:58px 58px 58px;gap:7px}.battle-command-left button{width:76px;height:58px;padding:5px;font-size:12px}.cooldown{float:right;font-size:11px}.stab{display:inline-block;padding:2px 6px;border:1px solid #d9c750;border-radius:999px;color:#ffe878;font-size:10px;font-weight:900;margin-left:5px}.affinity{font-weight:1000;margin-left:6px}.a20{color:#65d8ff}.a40{color:#5ee079}.a60{color:#ff6873}.battle-modal{position:fixed;z-index:100;inset:0;background:#070812bb;display:grid;place-items:center;padding:24px}.battle-modal[hidden]{display:none}.battle-modal-card{width:min(820px,96vw);max-height:86vh;overflow:auto;background:#202337;border:1px solid #555a79;border-radius:16px;padding:20px;box-shadow:0 24px 70px #000b}.battle-modal-card header{display:flex;align-items:center;gap:12px}.battle-modal-card header h3{margin:0;flex:1}.battle-modal-card button{width:auto}.battle-log-round{border-left:3px solid #8f82ff;padding:8px 12px;margin:12px 0;background:#171a29}.effect-chip{display:inline-block;padding:5px 8px;border:1px solid #555a78;border-radius:999px;margin:3px;font-size:12px;background:#171a29}.environment-card,.stat-comparison{border:1px solid #4d526f;border-radius:12px;padding:12px;margin:10px 0;background:#171a29}.environment-effect{display:block;padding:7px 9px;margin:5px 0;border-radius:8px;background:#22263a}.battle-switch-choice{display:block;width:100%!important;text-align:left;margin:6px 0!important}.target-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.target-card{min-height:105px;text-align:left;position:relative}.target-card.valid{animation:targetPulse .75s infinite alternate;border-color:#b9aeff}.target-card.valid:hover{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.28)}.target-grid.group-target:hover .target-card.valid{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.28)}.target-card.invalid{opacity:.28;filter:grayscale(1)}@keyframes targetPulse{from{box-shadow:0 0 0 #a99bff00}to{box-shadow:0 0 18px #a99bff88}}.type-legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.type-legend span{padding:5px 8px;border:1px solid #555a78;border-radius:8px}.type-table-wrap{overflow:auto;max-height:58vh}.type-mini{border-collapse:collapse;font-size:10px}.type-mini th,.type-mini td{border:1px solid #454a65;padding:4px;text-align:center;min-width:36px}.type-mini img{width:24px;height:24px;image-rendering:pixelated}.battle-round-label{font-size:12px;color:#aeb0c8}
+@media(max-width:760px){.grid2,.team-layout{grid-template-columns:1fr}.players{grid-template-columns:1fr}.battle-stage{min-height:650px}.battle-unit{width:36%}.battle-unit.enemy.slot-1{right:31%}.battle-unit.player.slot-1{left:31%}.battle-actions{right:2%;width:70%}.battle-command-left{left:2%;grid-template-columns:58px}.battle-command-left button{width:58px}.battle-sprite-window{width:145px;height:145px}.battle-sprite-sheet{width:290px;height:145px}.player .battle-sprite-sheet{left:-145px}}
+@keyframes udPortalArrive{0%{opacity:0;transform:scale(.08) rotate(-10deg);filter:brightness(3) hue-rotate(170deg)}45%{opacity:1;transform:scale(1.13);filter:brightness(1.8) hue-rotate(100deg)}100%{transform:scale(1);filter:none}}.ud-portal-arrive{animation:udPortalArrive .65s ease-out both!important}.ud-portal-arrive::before{content:"";position:absolute;inset:8%;border:4px solid #aa77ff;border-radius:50%;box-shadow:0 0 20px #8a5dff, inset 0 0 20px #8a5dff;animation:udPortalArrive .55s ease-out;pointer-events:none;z-index:15}@media(prefers-reduced-motion:reduce){.ud-portal-arrive{animation:none!important}.ud-portal-arrive::before{animation:none}}
+.ud-scene-layer{position:absolute;inset:0;z-index:0;background-position:center;background-size:cover;background-repeat:no-repeat;pointer-events:none}.ud-weather-layer{position:absolute;inset:0;z-index:1;background-size:140px;background-repeat:repeat;pointer-events:none}.battle-stage>.battle-unit{z-index:3}.battle-stage>.battle-message{z-index:9;position:absolute;left:3%;right:3%;bottom:2%}.battle-stage>.battle-controls{z-index:4;position:relative}@keyframes udPortalLeave{0%{opacity:1;filter:none;transform:scale(1)}100%{opacity:0;filter:brightness(3) hue-rotate(170deg);transform:scale(.06) rotate(20deg)}}.ud-portal-leave{animation:udPortalLeave .6s ease-in both!important;pointer-events:none}@media(prefers-reduced-motion:reduce){.ud-portal-leave{animation:none!important}}
+
+.ud-tutorial-panel[hidden]{display:none!important}.ud-tutorial-panel{position:fixed;inset:0;z-index:8900;background:#090c17df;padding:16px;display:grid;place-items:center}.ud-tutorial-scroll{overflow:auto;max-height:92vh;width:min(800px,98vw);border:2px solid #636b9a;border-radius:16px;padding:20px;background:#1b2035}.ud-tutorial-section{border-top:1px solid #4a5076;padding:12px 0;white-space:pre-wrap;line-height:1.6}.ud-tutorial-section h3{margin:0 0 7px;color:#d2c7ff}#udRotateDevice{display:none}@media(orientation:portrait) and (max-width:1024px){#udRotateDevice{display:flex;position:fixed;inset:0;background:#101525;color:#f8f6ff;z-index:999999;justify-content:center;align-items:center;text-align:center;padding:32px}#udRotateDevice strong{font-size:26px}#udRotateDevice p{margin-top:12px}}
+
+/* One narration box anchored at the bottom, independent of action controls. */
+#battleStage > #battleMessage { position:absolute!important; top:auto!important; bottom:2%!important; left:3%!important; right:3%!important; z-index:35!important; transform:none!important; }
+#battleStage .ud-sprite-rendered { display:block; width:100%; height:100%; image-rendering:pixelated; }
+.ud-type-mark { display:inline-flex; align-items:center; vertical-align:middle; gap:4px; }
+.ud-type-mark img { width:20px; height:20px; object-fit:contain; image-rendering:pixelated; }
+.ud-type-mark img[hidden],.ud-type-text[hidden] { display:none!important; }
+.ud-type-table img { width:24px; height:24px; }
+
+/* Arrow bursts for stat changes — no sprite tint or aura. */
+.battle-stat-layer{position:absolute;z-index:35;top:-64px;left:0;right:0;height:90px;pointer-events:none;overflow:visible}.battle-unit.enemy .battle-stat-layer{top:45%!important;z-index:45!important}
+.battle-stat-burst{position:absolute;left:50%;top:0;display:flex;align-items:center;gap:6px;transform:translateX(-50%);padding:4px 9px;border-radius:999px;color:#fff;font-size:15px;font-weight:900;text-shadow:0 1px 2px #000a;opacity:0;animation:udStatArrowFloat 1.5s ease-out forwards}
+.battle-stat-burst .icon{font-size:22px;line-height:1}
+.battle-stat-burst.up{background:linear-gradient(180deg,#ffc46c,#f27712);border:1px solid #ffbf55}
+.battle-stat-burst.down{background:linear-gradient(180deg,#80dfff,#2775dd);border:1px solid #8bdfff}
+@keyframes udStatArrowFloat{0%{opacity:0;transform:translate(-50%,17px) scale(.85)}12%{opacity:1;transform:translate(-50%,0) scale(1)}76%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px) scale(1.06)}}
+.battle-message{pointer-events:none}.ud-environment-hud{position:absolute;z-index:22;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:65%;justify-content:center;flex-wrap:wrap;pointer-events:none}.ud-environment-hud span{font-size:10px;font-weight:800;padding:4px 7px;background:#f1eee6dd;border:1px solid #343746;border-radius:6px;color:#171923}.ud-field-layer{position:absolute;z-index:1;left:0;right:0;bottom:0;height:38%;opacity:.28;pointer-events:none}.battle-status-label{display:inline-block;margin-top:5px;padding:2px 7px;border-radius:6px;color:#111;font-weight:800;font-size:10px}
+
+/* Alpha 0.6: medallones más legibles; evitar escala fraccionaria en Doubles. */
+.battle-unit.enemy.slot-1,.battle-unit.player.slot-1{transform:none!important}
+.battle-sprite-window,.battle-nameplate{transform:translateZ(0);image-rendering:pixelated}
+.ud-type-mark img,.lab-type-mark img{width:26px!important;height:26px!important;image-rendering:pixelated}
+.battle-nameplate{font-size:1.055em}
+.battle-stat-layer{pointer-events:none;overflow:visible!important}
+
+/* Alpha 0.6: shared 4:3 arena; all action controls live OUTSIDE the arena. */
+.battle-shell{width:min(100%, 960px, calc((100dvh - 320px)*4/3));min-width:min(100%,540px);margin-inline:auto}
+.battle-stage{width:100%!important;aspect-ratio:4/3!important;height:auto!important;min-height:0!important;max-height:none!important;position:relative;isolation:isolate}
+.battle-stage::after{left:3%!important;right:3%!important;bottom:11%!important;height:31%!important;opacity:.83!important}
+.battle-unit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;pointer-events:none}
+.battle-unit.enemy.slot-0,.battle-unit.enemy.slot-1,.battle-unit.player.slot-0,.battle-unit.player.slot-1{top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important;transform:none!important}
+.battle-unit .battle-nameplate{position:absolute!important;box-sizing:border-box;width:22%!important;max-width:none!important;height:16%!important;min-height:0!important;margin:0!important;display:flex;flex-direction:column;justify-content:space-between;padding:6px 7px!important;overflow:hidden;font-size:clamp(10px,1.2vw,14px)!important;line-height:1.2;z-index:5}
+.battle-unit .battle-nameplate strong{min-height:1.1em;align-items:center;gap:3px;white-space:nowrap;overflow:hidden}
+.battle-unit .battle-nameplate strong>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.battle-unit .battle-nameplate strong>span:last-child{flex-shrink:0;display:flex;gap:2px;align-items:center}
+.battle-unit .battle-nameplate .ud-type-mark img,.battle-unit .battle-nameplate .lab-type-mark img{width:clamp(17px,2.25vw,27px)!important;height:clamp(17px,2.25vw,27px)!important}
+.battle-unit .battle-nameplate .battle-status-label{position:absolute;left:5px;bottom:2px;max-width:calc(100% - 10px);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battle-unit .battle-nameplate:has(.battle-status-label) .battle-hp-text{padding-bottom:12px}
+.battle-unit.enemy.slot-0 .battle-nameplate{left:2.5%;top:21%}
+.battle-unit.enemy.slot-1 .battle-nameplate{left:26%;top:21%}
+.battle-unit.player.slot-0 .battle-nameplate{left:53%;bottom:9%}
+.battle-unit.player.slot-1 .battle-nameplate{left:76.5%;bottom:9%}
+.battle-unit .battle-sprite-window{position:absolute!important;width:22%!important;height:auto!important;aspect-ratio:1!important;max-width:none!important;min-height:0!important;margin:0!important;overflow:hidden;z-index:4;transform:none!important}
+.battle-unit.enemy.slot-0 .battle-sprite-window{left:53%;top:15%}
+.battle-unit.enemy.slot-1 .battle-sprite-window{left:76%;top:15%}
+.battle-unit.player.slot-0 .battle-sprite-window{left:3%;bottom:9%}
+.battle-unit.player.slot-1 .battle-sprite-window{left:26%;bottom:9%}
+.battle-unit .battle-stat-layer{position:absolute!important;z-index:12!important;width:22%!important;left:auto!important;right:auto!important;top:auto!important;height:35px!important;pointer-events:none}
+.battle-unit.enemy.slot-0 .battle-stat-layer{top:14%!important;left:53%!important}
+.battle-unit.enemy.slot-1 .battle-stat-layer{top:14%!important;left:76%!important}
+.battle-unit.player.slot-0 .battle-stat-layer{bottom:39%!important;left:3%!important}
+.battle-unit.player.slot-1 .battle-stat-layer{bottom:39%!important;left:26%!important}
+.battle-unit.anim-physical .battle-sprite-window{animation:udBattleLunge .55s ease}
+.battle-unit.anim-special .battle-sprite-window{animation:udBattlePulse .55s ease}
+.battle-unit.anim-hit .battle-sprite-window{animation:udBattleHit .38s ease}
+.battle-unit.anim-status .battle-sprite-window{animation:udBattleStatus .7s ease}
+.battle-unit.ud-portal-arrive .battle-sprite-window{animation:udPortalArrive .65s ease-out both}
+.battle-unit.ud-portal-leave .battle-sprite-window{animation:udPortalLeave .6s ease-in both}
+@keyframes udBattleLunge{50%{filter:brightness(1.35);translate:12px -12px}}
+@keyframes udBattlePulse{50%{filter:drop-shadow(0 0 15px #fff)}}
+@keyframes udBattleHit{25%{translate:-7px;filter:brightness(1.6)}75%{translate:7px}}
+@keyframes udBattleStatus{50%{filter:brightness(1.55)}}
+.battle-stage .ud-weather-layer,.battle-stage .battle-weather-layer{background-size:contain!important;background-repeat:no-repeat!important;background-position:center center!important}
+.battle-stage .ud-environment-hud,.battle-stage .battle-environment-hud{position:absolute!important;top:1.5%!important;left:50%!important;transform:translateX(-50%)!important;width:auto;max-width:54%!important;justify-content:center;gap:4px}
+.battle-stage .ud-environment-hud span,.battle-stage .battle-environment-hud span{font-size:clamp(9px,1.1vw,12px)}
+.battle-round-hud{position:absolute;z-index:25;top:1.5%;left:1.5%;min-width:16%;padding:6px 9px;text-align:center;border:2px solid #393d55;border-radius:9px;background:#ede9dfed;color:#191d2e;font-size:clamp(10px,1.25vw,14px);font-weight:900;pointer-events:none}
+.battle-round-hud small{display:block;font-size:11px}
+.battle-command-panel{display:grid;grid-template-columns:minmax(128px,1fr) 2fr;gap:10px;padding:10px;background:#1a1e31;border-top:2px solid #444966;min-height:144px;align-items:stretch}
+.battle-command-panel:empty{display:none}
+.battle-command-panel .battle-command-left{position:static!important;width:100%!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(56px,1fr))!important;gap:7px!important;align-self:stretch}
+.battle-command-panel .battle-command-left button{width:100%!important;height:100%!important;min-width:0;padding:7px;line-height:1.2}
+.battle-command-panel .battle-command-left::after{content:'';border:1px dashed #555b79;border-radius:10px;min-height:56px;grid-column:2;grid-row:2}
+.battle-command-panel .battle-actions{position:static!important;width:100%!important;min-width:0;padding:0!important;background:transparent;border:0!important;z-index:auto!important}
+.battle-command-panel .battle-move-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(58px,1fr))!important;gap:7px!important}
+.battle-command-panel .battle-move{min-width:0;width:100%;min-height:58px;font-size:clamp(11px,1.2vw,14px);text-align:left}
+.battle-command-panel .battle-actions small{font-size:11px}
+.battle-command-panel .battle-command-left button:first-child{grid-column:1;grid-row:1}
+.battle-command-panel .battle-command-left button:nth-child(2){grid-column:1;grid-row:2}
+.battle-command-panel .battle-command-left button:nth-child(3){grid-column:2;grid-row:1}
+.ud-online-battle-shell .battle-toolbar .battle-speed{display:none}
+#battleStage>.battle-message{bottom:2%!important;max-width:96%;z-index:40!important}
+@media(max-width:800px){.battle-shell{width:100%;min-width:0}.battle-stage{aspect-ratio:4/3!important}.battle-unit .battle-nameplate{border-width:2px!important;padding:3px 4px!important}.battle-hp-track{height:9px!important;margin-top:2px!important}.battle-hp-text{font-size:9px!important}.battle-command-panel{grid-template-columns:minmax(105px,1fr) 2fr;gap:6px;padding:6px}.battle-command-panel .battle-command-left{gap:5px!important}.battle-command-panel .battle-move-grid{gap:5px!important}}
+
+
+/* Alpha 0.6: embedded screens, no URL change. */
+.ud-embedded-overlay{position:fixed;inset:1.5vh 1.5vw;z-index:9900;background:#121525;border:2px solid #545c87;border-radius:14px;box-shadow:0 0 0 200vmax #080910cf;display:flex;flex-direction:column;overflow:hidden}
+.ud-embedded-overlay[hidden]{display:none!important}
+.ud-embedded-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#232743;min-height:47px}.ud-embedded-header button{width:auto}.ud-embedded-overlay iframe{width:100%;flex:1;border:0;background:#11131d}
+/* Las secciones son pantallas completas dentro de la aplicación, no modales superpuestos. */
+#udEmbeddedOverlay{inset:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#11131d!important}
+#udEmbeddedOverlay .ud-embedded-header{display:none!important}
+#udEmbeddedOverlay iframe{height:100%;min-height:100%;width:100%;display:block;}
+#home .row{flex-wrap:wrap}#home .row button{width:auto;min-width:110px}#teamBuilder .team-layout{margin-top:15px}#teamBuilder .team-slot{display:flex;justify-content:space-between;align-items:center}#teamBuilder .team-slot button{width:auto;padding:2px 9px}
+.battle-shell .battle-speed{display:none!important}
+
+
+/* Keep attack and status animations on the sprite, never the full battlefield. */
+.battle-unit.anim-physical,.battle-unit.anim-special,.battle-unit.anim-hit,.battle-unit.anim-status,.battle-unit.ud-portal-arrive,.battle-unit.ud-portal-leave{animation:none!important}
+.battle-stage::before{content:'';position:absolute;right:4%;top:30%;width:53%;height:18%;z-index:1;border-radius:50%;background:radial-gradient(ellipse,#52565d99 0 40%,#3d414877 41% 60%,transparent 61%);pointer-events:none}
+.battle-round-hud{left:37%;min-width:26%;top:1%}
+.battle-stage .ud-environment-hud,.battle-stage .battle-environment-hud{top:10%!important;max-width:70%!important}
+
+/* Alpha 0.7 corrective layout: no second oval, and the field only colors the central arena. */
+.battle-shell{width:min(100%,1120px,calc((100dvh - 210px) * 4 / 3))!important;min-width:0!important;margin-inline:auto}
+.battle-stage{aspect-ratio:4/3!important;min-height:0!important}
+.battle-stage::before{display:none!important;content:none!important}
+.battle-stage::after{left:1%!important;right:1%!important;bottom:8%!important;height:41%!important;z-index:1!important;opacity:.83!important;pointer-events:none;background:radial-gradient(ellipse,color-mix(in srgb,var(--field-color,#3b4148) 88%,white 12%) 0 43%,color-mix(in srgb,var(--field-color,#3b4148) 72%,black 28%) 44% 65%,transparent 66%)!important}
+.battle-stage .ud-field-layer{display:none!important}
+.battle-stage .battle-sprite-window{width:21%!important}
+.battle-command-panel:empty{display:grid!important;visibility:hidden}
+.battle-command-panel{min-height:154px;grid-template-columns:minmax(124px,1fr) 2fr;align-content:stretch}
+.battle-command-panel .battle-command-left .ud-action-spacer{display:block;grid-column:1;grid-row:1;pointer-events:none}
+.battle-command-panel .battle-command-left button{min-height:58px}
+.battle-command-panel .battle-command-left button:first-of-type{grid-column:1;grid-row:2}
+.battle-command-panel .battle-command-left button:nth-of-type(2){grid-column:2;grid-row:1}
+.battle-command-panel .battle-command-left::after{grid-column:2;grid-row:2}
+.battle-command-panel .battle-move-grid{grid-template-rows:repeat(2,minmax(65px,1fr))!important}
+.battle-command-panel .ud-move-slot{position:relative;min-width:0;min-height:65px;height:100%}
+.battle-command-panel .ud-move-slot .battle-move{width:100%;height:100%;padding-right:37px;text-align:left}
+.battle-command-panel .ud-move-info{position:absolute;right:6px;top:6px;z-index:2;width:28px;height:28px;min-height:0;padding:0;border:1px solid #b0a8ea;border-radius:50%;font-size:15px;font-weight:900;background:#41406a;color:#fff;display:grid;place-items:center}
+.battle-command-panel .ud-move-info:hover,.battle-command-panel .ud-move-info:focus-visible{background:#6159a4;outline:2px solid #d3c9ff;outline-offset:1px}
+@media(max-width:800px){.battle-shell{width:100%!important}.battle-command-panel{min-height:140px;grid-template-columns:minmax(105px,1fr) 2fr}.battle-command-panel .ud-move-info{width:25px;height:25px;right:4px;top:4px}.battle-command-panel .ud-move-slot .battle-move{padding-right:29px}}
+@media(max-height:590px) and (orientation:landscape){.battle-shell{width:min(100%,calc((100dvh - 150px) * 4 / 3))!important}}
+
+/* Main menu: two-column layout, original branding and floating audio control stay intact. */
+#home .ud-home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(15px,2.7vw,32px);max-width:880px;margin:22px auto 8px;align-items:stretch}
+#home .ud-room-entry{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+#home .ud-room-entry .field{width:min(100%,350px)}
+#home .ud-room-entry button{width:min(100%,190px);min-height:43px}
+#home .ud-menu-tile{width:min(100%,310px);min-height:70px;justify-self:center;font-size:clamp(14px,1.3vw,17px)}
+@media(max-width:540px){#home .ud-home-actions{gap:12px}#home .ud-room-entry button{min-height:48px}#home .ud-menu-tile{min-height:62px}}
+
+
+/* Alpha 0.7 / responsive battle composition: the only 4:3 area is the arena. */
+body:has(#battleView:not(.hidden)) .top{display:none!important}
+body:has(#battleView:not(.hidden)) #udRotateDevice{display:none!important}
+#udRotateDevice{display:none!important}
+body:has(#battleView:not(.hidden)) .battle-shell{
+  --ud-side:clamp(148px,17vw,192px);
+  display:grid!important;
+  grid-template-columns:var(--ud-side) minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  width:min(100%,1160px,calc((100dvh - 280px) * 4 / 3 + var(--ud-side)))!important;
+  max-width:100%!important;
+  margin:5px auto!important;
+}
+body:has(#battleView:not(.hidden)) .battle-toolbar{
+  grid-column:1;grid-row:1 / 3;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:6px!important;
+  padding:10px!important;overflow:visible!important;
+  background:#1b2033;border-right:2px solid #464b68;border-bottom:0!important;
+}
+body:has(#battleView:not(.hidden)) .battle-toolbar .spacer{display:none!important}
+body:has(#battleView:not(.hidden)) .battle-toolbar > button,
+body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed > button{
+  display:flex;justify-content:center;align-items:center;width:100%!important;
+  min-width:0!important;min-height:42px!important;height:auto!important;
+  padding:7px 5px!important;margin:0!important;
+  white-space:normal!important;line-height:1.12!important;text-align:center;
+  font-size:clamp(10px,1.03vw,13px)!important;
+  border-radius:9px;
+}
+body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed{
+  display:contents!important;
+}
+body:has(#battleView:not(.hidden)) .ud-online-battle-shell .battle-speed{display:none!important}
+body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed [aria-pressed="true"]{background:#6258a2;border-color:#c2b7ff}
+body:has(#battleView:not(.hidden)) .battle-stage{
+  grid-column:2;grid-row:1;width:100%!important;height:auto!important;
+  aspect-ratio:4 / 3!important;min-height:0!important;max-height:none!important;
+}
+body:has(#battleView:not(.hidden)) .battle-command-panel{
+  grid-column:2;grid-row:2;
+  min-width:0!important;min-height:0!important;
+  padding:7px!important;gap:7px!important;
+  border-top:2px solid #444966!important;
+}
+/* One oval, smaller, and colored at precisely the same boundary as field effects. */
+body:has(#battleView:not(.hidden)) .battle-stage::before{display:none!important}
+body:has(#battleView:not(.hidden)) .battle-stage::after{
+  left:10%!important;right:10%!important;bottom:19%!important;height:28%!important;
+  background:radial-gradient(ellipse,
+    color-mix(in srgb,var(--field-color,#3b4148) 88%,white 12%) 0 43%,
+    color-mix(in srgb,var(--field-color,#3b4148) 72%,black 28%) 44% 65%,
+    transparent 66%)!important;
+}
+body:has(#battleView:not(.hidden)) .battle-stage .ud-field-layer{display:none!important}
+/* Readable, associated nameplates: opposing top left, own bottom right. */
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate{
+  width:39%!important;height:14.5%!important;
+  font-size:clamp(9px,1.15vw,14px)!important;min-width:0!important;
+  padding:clamp(2px,.7vw,8px)!important;
+  border-width:clamp(2px,.3vw,4px)!important;
+}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate strong{min-width:0!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate strong>span:first-child{
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-0 .battle-nameplate{top:17%!important;bottom:auto!important;left:3%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-1 .battle-nameplate{top:33%!important;bottom:auto!important;left:3%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-0 .battle-nameplate{bottom:19%!important;top:auto!important;left:58%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-1 .battle-nameplate{bottom:3%!important;top:auto!important;left:58%!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-sprite-window{
+  width:21%!important;height:auto!important;aspect-ratio:1!important;
+}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-0 .battle-sprite-window{left:63%!important;top:17%!important;bottom:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-1 .battle-sprite-window{left:78%!important;top:26%!important;bottom:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-0 .battle-sprite-window{left:6%!important;bottom:20%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-1 .battle-sprite-window{left:23%!important;bottom:25%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-0 .battle-stat-layer{left:63%!important;top:15%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-1 .battle-stat-layer{left:78%!important;top:24%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-0 .battle-stat-layer{left:6%!important;bottom:43%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-1 .battle-stat-layer{left:23%!important;bottom:48%!important;top:auto!important}
+/* Compact tablets keep the information rail and the actions visible. */
+@media (min-width:701px) and (max-width:1050px){
+ body:has(#battleView:not(.hidden)) .top{display:none!important}
+ body:has(#battleView:not(.hidden)) .wrap{padding:4px!important}
+ body:has(#battleView:not(.hidden)) .battle-shell{--ud-side:146px;width:min(100%,calc((100dvh - 270px) * 4 / 3 + var(--ud-side)))!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar{padding:5px!important;gap:4px!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar > button,
+ body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed > button{min-height:34px!important;font-size:11px!important;padding:5px 3px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-move{min-height:43px!important}
+}
+/* Mobile portrait: information above, never squeezed at the side. */
+@media (max-width:700px) and (orientation:portrait){
+ body:has(#battleView:not(.hidden)) .top{display:none!important}
+ body:has(#battleView:not(.hidden)) .wrap{padding:2px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-shell{
+    display:flex!important;flex-direction:column!important;
+    width:min(100%,calc((100dvh - 190px) * 4 / 3))!important;
+    margin:0 auto!important;border-radius:7px!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-toolbar{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(32px,auto)!important;gap:4px!important;
+    padding:4px!important;border-right:0!important;border-bottom:2px solid #464b68!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-toolbar > strong,
+ body:has(#battleView:not(.hidden)) .battle-toolbar > .battle-round-label{display:none!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar > button,
+ body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed > button{
+    min-height:32px!important;padding:3px 2px!important;font-size:10px!important;
+    overflow-wrap:anywhere!important;line-height:1.12!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-stage{
+    display:block!important;width:100%!important;height:auto!important;aspect-ratio:4/3!important;
+    min-height:0!important;flex:none;
+ }
+ body:has(#battleView:not(.hidden)) .battle-command-panel{
+    display:grid!important;grid-template-columns:minmax(75px,1fr) minmax(0,2.8fr)!important;
+    gap:4px!important;padding:3px!important;min-height:0!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-command-left{
+    display:grid!important;grid-template-columns:1fr!important;grid-template-rows:repeat(2,minmax(42px,1fr))!important;gap:4px!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-command-left::after,
+ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-action-spacer{display:none!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-command-left button{
+    grid-column:1!important;grid-row:auto!important;min-height:42px!important;font-size:11px!important;padding:4px 2px!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-move-grid{grid-template-rows:repeat(2,minmax(43px,1fr))!important;gap:3px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-slot{min-height:43px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-move{min-height:43px!important;padding:3px 25px 3px 4px!important;font-size:10px!important;line-height:1.12!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-info{width:22px!important;height:22px!important;top:2px!important;right:2px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-actions>small{display:none!important}
+ body:has(#battleView:not(.hidden)) #battleView>.row{margin-top:3px!important}
+ body:has(#battleView:not(.hidden)) #battleView>.row button{padding:4px 10px!important;font-size:11px!important}
+ body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate{
+    font-size:9px!important;padding:2px 3px!important;height:15%!important;border-width:2px!important;
+ }
+ body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate .battle-hp-text{font-size:8px!important;margin-top:0!important}
+ body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate .ud-type-mark img{width:14px!important;height:14px!important}
+ body:has(#battleView:not(.hidden)) .battle-stage .ud-environment-hud{font-size:9px!important}
+ .battle-modal{padding:5px!important}
+ .battle-modal-card{max-height:calc(100dvh - 10px)!important;padding:8px!important}
+}
+/* A horizontal phone is supported, but portrait is the primary touch layout. */
+@media (orientation:landscape) and (max-height:650px) and (pointer:coarse){
+ .ud-embedded-overlay{inset:2px!important}
+ .ud-embedded-header{min-height:30px!important;padding:2px 7px!important}
+ .ud-embedded-overlay iframe{min-height:0!important;flex:1 1 0!important}
+ body:has(#battleView:not(.hidden)) .top{display:none!important}
+ body:has(#battleView:not(.hidden)) .wrap{padding:2px!important}
+ body:has(#battleView:not(.hidden)) .battle-shell{--ud-side:130px;width:min(100%,calc((100dvh - 230px) * 4 / 3 + var(--ud-side)))!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar{gap:2px!important;padding:2px!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar > button,
+ body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed > button{min-height:29px!important;font-size:10px!important;padding:3px 2px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-move{min-height:37px!important}
+}
+
+
+/* Alpha 0.7 / targeted battle HUD and responsive placement. The arena alone remains 4:3. */
+body:has(#battleView:not(.hidden)) .battle-shell{
+  --ud-left:clamp(122px,11vw,165px);--ud-right:clamp(136px,13vw,183px);
+  display:grid!important;grid-template-columns:var(--ud-left) minmax(0,1fr) var(--ud-right)!important;
+  grid-template-rows:auto auto!important;
+  width:min(calc(100% - 4px),1340px,calc((100dvh - 230px)*4/3 + var(--ud-left) + var(--ud-right)))!important;
+  margin:4px auto!important;overflow:visible!important;
+}
+body:has(#battleView:not(.hidden)) .battle-toolbar{grid-column:1!important;grid-row:1 / 3!important;display:flex!important;flex-direction:column!important;gap:7px!important;align-items:stretch!important;padding:9px!important;border-right:1px solid #535c7e!important;min-width:0}
+body:has(#battleView:not(.hidden)) .battle-toolbar .battle-speed,
+body:has(#battleView:not(.hidden)) .battle-toolbar #roundLabel{display:none!important}
+body:has(#battleView:not(.hidden)) .battle-toolbar > button{width:100%!important;min-height:43px!important;font-size:clamp(11px,1.0vw,13px)!important}
+body:has(#battleView:not(.hidden)) .battle-stage{grid-column:2!important;grid-row:1!important;aspect-ratio:4/3!important;height:auto!important;width:100%!important;min-height:0!important;overflow:hidden!important}
+body:has(#battleView:not(.hidden)) .battle-command-panel{grid-column:2!important;grid-row:2!important;min-height:145px!important}
+body:has(#battleView:not(.hidden)) .ud-combat-info{
+  grid-column:3;grid-row:1 / 3;min-width:0;padding:10px 8px;
+  background:#1b2033;border-left:1px solid #535c7e;color:#e8e8f5;
+  display:flex;flex-direction:column;gap:7px;
+}
+.ud-combat-info .ud-combat-line{display:grid;gap:2px;padding:7px 6px;border:1px solid #535c7e;border-radius:9px;background:#292e47;min-width:0}
+.ud-combat-info .ud-combat-line small{font-size:10px;letter-spacing:.02em;color:#adb5dc}
+.ud-combat-info .ud-combat-line strong{font-size:clamp(11px,1.05vw,13px);font-weight:800;overflow-wrap:anywhere}
+.ud-combat-info .ud-combat-round{display:flex;justify-content:space-between;gap:4px;align-items:center;font-size:12px}
+.ud-combat-info .ud-combat-round #battleHudTimer{font-size:11px;color:#fff}
+body:has(#battleView:not(.hidden)) .battle-stage .ud-environment-hud,
+body:has(#battleView:not(.hidden)) .battle-stage .battle-environment-hud,
+body:has(#battleView:not(.hidden)) .battle-stage .battle-round-hud{display:none!important}
+/* Reserve narration space in the action panel, never over sprites or HUD. */
+body:has(#battleView:not(.hidden)) .battle-command-panel .battle-message{
+  position:relative!important;inset:auto!important;display:flex;align-items:center;
+  width:100%!important;max-width:none!important;height:auto!important;min-height:105px;
+  font-size:clamp(13px,1.3vw,18px);border:4px double #41465b;
+  z-index:1!important;box-sizing:border-box;pointer-events:none;
+}
+body:has(#battleView:not(.hidden)) .battle-stage::after{left:13%!important;right:13%!important;bottom:17%!important;height:27%!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate{
+  width:40%!important;height:18%!important;min-height:0!important;padding:clamp(4px,.55vw,9px)!important;
+  font-size:clamp(10px,1.05vw,15px)!important;overflow:hidden!important;
+}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate strong{overflow:hidden;min-height:20px!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate strong>span:first-child{flex:1;min-width:0}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate strong>span:last-child{flex:0 0 auto}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate .ud-type-mark img{width:clamp(17px,1.7vw,24px)!important;height:clamp(17px,1.7vw,24px)!important;object-fit:contain!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-0 .battle-nameplate{left:3%!important;top:12%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-1 .battle-nameplate{left:3%!important;top:31%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-0 .battle-nameplate{left:57%!important;bottom:20%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-1 .battle-nameplate{left:57%!important;bottom:1.5%!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-sprite-window{width:20%!important;aspect-ratio:1!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-0 .battle-sprite-window{left:58%!important;top:24%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-1 .battle-sprite-window{left:76%!important;top:26%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-0 .battle-sprite-window{left:11%!important;bottom:19%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-1 .battle-sprite-window{left:29%!important;bottom:22%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-0 .battle-stat-layer{left:58%!important;top:24%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.enemy.slot-1 .battle-stat-layer{left:76%!important;top:26%!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-0 .battle-stat-layer{left:11%!important;bottom:41%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit.player.slot-1 .battle-stat-layer{left:29%!important;bottom:44%!important;top:auto!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-hp-track{display:block!important;position:relative!important;height:11px!important;min-height:11px!important;flex:0 0 11px!important;overflow:hidden!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-hp-fill{display:block!important;height:100%!important;min-height:100%!important;transition:width .85s ease-in-out!important}
+body:has(#battleView:not(.hidden)) .battle-unit .battle-status-label{color:var(--status-ink,#111)!important;text-shadow:0 0 2px #0005}
+/* Stable move anatomy: title on top, type / category / STAB on fixed bottom baseline. */
+.battle-command-panel .ud-move-slot .battle-move{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:3px!important;padding:7px 12px 29px 8px!important}
+.battle-command-panel .ud-move-slot .battle-move strong{display:block!important;line-height:1.14!important;overflow:hidden;max-height:2.4em;white-space:normal;overflow-wrap:anywhere;font-size:clamp(11px,1.07vw,14px)}
+.battle-command-panel .ud-move-slot .battle-move small{position:absolute!important;left:8px;right:34px;bottom:5px;margin:0!important;white-space:nowrap;display:flex!important;align-items:center;gap:3px;opacity:1!important;font-size:clamp(9px,.9vw,12px)!important}
+.battle-command-panel .ud-move-slot .battle-move small .stab{margin-left:3px!important;font-size:9px!important;padding:1px 4px!important}
+.battle-command-panel .ud-move-slot .ud-move-info{top:auto!important;bottom:5px!important;right:5px!important}
+.battle-command-panel .ud-move-slot .battle-move .cooldown{position:absolute;top:3px;right:3px}
+:root{--ud-speed-multiplier:1.2}
+#udBattleSpeedToggle{position:fixed;z-index:9988;bottom:12px;right:12px;display:none;width:52px;height:44px;padding:5px;border:1px solid #9f9ad1;background:#2a3050;color:#fff;border-radius:12px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px #0007}
+body:has(#battleView:not(.hidden)) #udBattleSpeedToggle{display:block}
+body:has(#battleView:not(.hidden)) #udAudioSettings{right:auto!important;left:12px!important}
+body:has(#battleView:not(.hidden)) #udAudioSettings>div{right:auto!important;left:0!important}
+body:has(#udEmbeddedOverlay:not([hidden])) #udAudioSettings{display:none!important}
+body:has(#battleView:not(.hidden)) .battle-unit.anim-physical .battle-sprite-window,
+body:has(#battleView:not(.hidden)) .battle-unit.anim-special .battle-sprite-window{animation-duration:calc(.55s * var(--ud-speed-multiplier,1))!important}
+body:has(#battleView:not(.hidden)) .battle-unit.anim-hit .battle-sprite-window{animation-duration:calc(.38s * var(--ud-speed-multiplier,1))!important}
+body:has(#battleView:not(.hidden)) .battle-unit.anim-status .battle-sprite-window{animation-duration:calc(.7s * var(--ud-speed-multiplier,1))!important}
+body:has(#battleView:not(.hidden)) .battle-unit.ud-portal-arrive .battle-sprite-window{animation-duration:calc(.65s * var(--ud-speed-multiplier,1))!important}
+body:has(#battleView:not(.hidden)) .battle-unit.ud-portal-leave .battle-sprite-window{animation-duration:calc(.6s * var(--ud-speed-multiplier,1))!important}
+body:has(#battleView:not(.hidden)) .battle-stat-burst{animation-duration:calc(1.5s * var(--ud-speed-multiplier,1))!important}
+.ud-target-empty{visibility:hidden!important;pointer-events:none!important}
+@media (min-width:701px) and (max-width:1050px){body:has(#battleView:not(.hidden)) .battle-shell{--ud-left:116px;--ud-right:132px;width:min(100%,calc((100dvh - 212px)*4/3 + var(--ud-left) + var(--ud-right)))!important}body:has(#battleView:not(.hidden)) .battle-toolbar{padding:5px!important;gap:5px!important}body:has(#battleView:not(.hidden)) .battle-toolbar>button{min-height:36px!important}}
+/* Portrait phone: two information columns above the 4:3 field, one action panel below. */
+@media (max-width:700px) and (orientation:portrait){
+ body:has(#battleView:not(.hidden)) .battle-shell{display:grid!important;grid-template-columns:1fr 1fr!important;grid-template-rows:auto auto auto!important;width:min(100%,calc((100dvh - 248px)*4/3))!important;max-width:100%!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar{grid-column:1!important;grid-row:1!important;display:flex!important;gap:3px!important;padding:4px!important;border-bottom:1px solid #444!important;min-height:90px!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar>strong{font-size:11px!important}
+ body:has(#battleView:not(.hidden)) .battle-toolbar>button{min-height:27px!important;font-size:9px!important;padding:3px!important}
+ body:has(#battleView:not(.hidden)) .ud-combat-info{grid-column:2!important;grid-row:1!important;padding:4px!important;gap:3px!important;min-height:90px!important}
+ .ud-combat-info .ud-combat-line{padding:3px 5px;gap:0;display:flex;justify-content:space-between;align-items:center}
+ .ud-combat-info .ud-combat-line small{font-size:9px}
+ .ud-combat-info .ud-combat-line strong{font-size:10px}
+ body:has(#battleView:not(.hidden)) .battle-stage{grid-column:1 / 3!important;grid-row:2!important;width:100%!important;aspect-ratio:4/3!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel{grid-column:1 / 3!important;grid-row:3!important;min-height:125px!important;padding:3px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .battle-message{min-height:122px!important;font-size:12px!important}
+ body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate{height:19%!important;font-size:9px!important;padding:2px 4px!important}
+ body:has(#battleView:not(.hidden)) .battle-unit .battle-nameplate .ud-type-mark img{width:15px!important;height:15px!important}
+ .battle-command-panel .ud-move-slot .battle-move{padding:4px 24px 24px 4px!important}
+ .battle-command-panel .ud-move-slot .battle-move small{left:4px;right:23px;bottom:4px;font-size:8px!important}
+ body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-info{width:20px!important;height:20px!important;bottom:3px!important;right:3px!important}
+}
+
+/* Final phone override for the legacy #battleView selector: true 50/50 top rails. */
+@media (max-width:700px) and (orientation:portrait){
+ body:has(#battleView:not(.hidden)) #battleView .battle-shell{
+   display:grid!important;flex-direction:initial!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+   grid-template-rows:auto auto auto!important;width:100%!important;max-width:100%!important;
+ }
+ body:has(#battleView:not(.hidden)) #battleView .battle-toolbar{
+   grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;gap:4px!important;
+   min-width:0!important;min-height:0!important;align-items:stretch!important;padding:5px!important;
+ }
+ body:has(#battleView:not(.hidden)) #battleView .ud-combat-info{grid-column:2!important;grid-row:1!important;min-width:0!important;min-height:0!important;padding:5px!important;gap:5px!important;display:flex!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-stage{grid-column:1 / 3!important;grid-row:2!important;width:100%!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel{
+   grid-column:1 / 3!important;grid-row:3!important;min-height:150px!important;
+ }
+ body:has(#battleView:not(.hidden)) #battleView .battle-toolbar>button{min-height:29px!important;font-size:10px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .ud-move-slot{min-height:62px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-move-grid{grid-template-rows:repeat(2,minmax(62px,1fr))!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-move{min-height:62px!important;padding:5px 25px 24px 5px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-move strong{font-size:10px!important;line-height:1.12!important;max-height:2.3em}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .ud-move-info{top:auto!important;bottom:3px!important;right:3px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left{grid-template-rows:repeat(2,minmax(62px,1fr))!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left button{min-height:62px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-message{min-height:138px!important}
+}
+
+/* Alpha 0.7 scoped refinements: narration fills the action panel; 4:3 arena unchanged. */
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel{position:relative!important;min-width:0!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-message{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ min-height:100%!important;max-width:none!important;display:flex!important;
+ align-items:center!important;justify-content:flex-start!important;padding:clamp(12px,2vw,22px)!important;
+ box-sizing:border-box!important;font-size:clamp(13px,1.5vw,19px)!important;
+}
+/* Corner cards keep the centre uncluttered, with readable HP and type medallions. */
+body:has(#battleView:not(.hidden)) #battleView .battle-unit .battle-nameplate{
+ width:clamp(164px,34%,260px)!important;height:17%!important;
+ padding:clamp(3px,.4vw,7px)!important;
+}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.enemy.slot-0 .battle-nameplate{top:1%!important;left:1.5%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.enemy.slot-1 .battle-nameplate{top:18.8%!important;left:1.5%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-0 .battle-nameplate{bottom:18.8%!important;left:auto!important;right:1.5%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-1 .battle-nameplate{bottom:1%!important;left:auto!important;right:1.5%!important}
+/* Singles: the only card sits midway between the two Doubles slots. */
+body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.enemy.slot-1)) .battle-unit.enemy.slot-0 .battle-nameplate{top:9.9%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.player.slot-1)) .battle-unit.player.slot-0 .battle-nameplate{bottom:9.9%!important}
+/* Shift the player's sprites down a little while keeping them near the oval. */
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-0 .battle-sprite-window{bottom:12%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-1 .battle-sprite-window{bottom:15%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-0 .battle-stat-layer{bottom:34%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-1 .battle-stat-layer{bottom:37%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.enemy.slot-1)) .battle-unit.enemy.slot-0 .battle-sprite-window,
+body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.player.slot-1)) .battle-unit.player.slot-0 .battle-sprite-window{width:24%!important}
+body:has(#battleView:not(.hidden)) #battleView>.row:has(#surrender){justify-content:center!important}
+body:has(#battleView:not(.hidden)) #battleView>.practice-footer{justify-content:center!important}
+body:has(#battleView:not(.hidden)) #battleView>.practice-footer .spacer{display:none!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-stat-burst{animation-duration:calc(2s * var(--ud-speed-multiplier,1))!important}
+@media(max-width:700px) and (orientation:portrait){
+ body:has(#battleView:not(.hidden)) #battleView .battle-unit .battle-nameplate{width:41%!important;height:19%!important;padding:2px 4px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-unit.enemy.slot-1 .battle-nameplate{top:21%!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-unit.player.slot-0 .battle-nameplate{bottom:21%!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.enemy.slot-1)) .battle-unit.enemy.slot-0 .battle-nameplate{top:11%!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.player.slot-1)) .battle-unit.player.slot-0 .battle-nameplate{bottom:11%!important}
+}
+
+/* Alpha 0.7 targeted sprite-depth / mobile controls / per-hit FX. */
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.enemy .battle-sprite-window{width:18%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.player .battle-sprite-window{width:22.4%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.enemy.slot-1)) .battle-unit.enemy.slot-0 .battle-sprite-window{width:21.2%!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-stage:not(:has(.battle-unit.player.slot-1)) .battle-unit.player.slot-0 .battle-sprite-window{width:26.9%!important}
+/* Keep the two action buttons available on portrait phones without enlarging the panel. */
+@media(max-width:700px) and (orientation:portrait){
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel{grid-template-columns:minmax(78px,25%) minmax(0,1fr)!important;gap:4px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left{display:grid!important;grid-template-columns:1fr!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left button{display:block!important;grid-column:1!important;min-width:0!important;width:100%!important;height:100%!important;min-height:0!important;overflow-wrap:anywhere;font-size:clamp(9px,2.5vw,12px)!important;padding:3px!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left button:nth-of-type(1){grid-row:1!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left button:nth-of-type(2){grid-row:2!important}
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left::after,
+ body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .ud-action-spacer{display:none!important}
+}
+/* Animation is always on the sprite only; never moves the HUD or field. */
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.ud-fx-physical .battle-sprite-window{animation:udFxPhysical calc(.48s * var(--ud-speed-multiplier,1)) ease-out 1!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.enemy.ud-fx-physical .battle-sprite-window{animation:udFxPhysicalEnemy calc(.48s * var(--ud-speed-multiplier,1)) ease-out 1!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.ud-fx-special .battle-sprite-window,
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.ud-fx-special-hit .battle-sprite-window{animation:udFxSpecial calc(.46s * var(--ud-speed-multiplier,1)) ease-in-out 1!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.ud-fx-recoil .battle-sprite-window{animation:udFxRecoil calc(.32s * var(--ud-speed-multiplier,1)) ease-out 1!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.ud-fx-dodge .battle-sprite-window{animation:udFxDodge calc(.4s * var(--ud-speed-multiplier,1)) ease-in-out 1!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-unit.ud-fx-status .battle-sprite-window{animation:udFxStatus calc(.62s * var(--ud-speed-multiplier,1)) ease-in-out 1!important}
+@keyframes udFxPhysical{0%,100%{translate:0 0}35%{translate:clamp(12px,3vw,30px) -8px}55%{translate:clamp(14px,3.2vw,33px) -8px}}
+@keyframes udFxPhysicalEnemy{0%,100%{translate:0 0}35%{translate:clamp(-30px,-3vw,-12px) 8px}55%{translate:clamp(-33px,-3.2vw,-14px) 8px}}
+@keyframes udFxSpecial{0%,100%{rotate:0deg}27%{rotate:13deg}61%{rotate:-13deg}83%{rotate:4deg}}
+@keyframes udFxRecoil{0%,100%{translate:0 0}30%{translate:9px -3px}66%{translate:-4px 1px}}
+@keyframes udFxDodge{0%,100%{translate:0 0}50%{translate:clamp(12px,3vw,26px) 0}}
+@keyframes udFxStatus{0%,100%{filter:none}45%{filter:brightness(1.5) drop-shadow(0 0 11px #e9faff)}}
+
+#udAuthGate[hidden],#udAccountBar[hidden],#udStatsPanel[hidden]{display:none!important}
+#udStatsPanel table{border-collapse:collapse;width:100%;min-width:440px;font-size:12px}#udStatsPanel th,#udStatsPanel td{border-bottom:1px solid #555b78;padding:8px 5px;text-align:right}#udStatsPanel th:first-child,#udStatsPanel td:first-child{text-align:left}#udStatsContent{overflow-x:auto}
+
+.ud-type-mark{display:inline-flex!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;min-width:24px;min-height:24px;transform:none!important}
+.ud-type-mark img{width:24px!important;height:24px!important;object-fit:contain!important;object-position:50% 50%!important;transform:none!important;rotate:none!important;image-rendering:pixelated}
+
+/* El mismo óvalo que se previsualiza en Editor. El selector específico vence
+   a reglas antiguas de Singles/Doubles y a los ajustes visuales de móvil. */
+body:has(#battleView:not(.hidden)) #battleView .battle-stage::after{
+  left:var(--ud-oval-x,1%)!important;
+  right:auto!important;
+  bottom:var(--ud-oval-y,8%)!important;
+  width:var(--ud-oval-width,98%)!important;
+  height:var(--ud-oval-height,41%)!important;
+  border-radius:50%;
+  z-index:1!important;
+  pointer-events:none!important;
+}
+
+/* Las secciones informativas del menú usan pantallas completas, no ventanas emergentes. */
+#udStatsPanel,#udTutorialPanel{inset:0!important;border:0!important;padding:16px!important;background:#11131d!important;box-shadow:none!important;display:block!important;overflow-y:auto!important;}
+#udStatsPanel[hidden],#udTutorialPanel[hidden]{display:none!important}
+#udStatsPanel .ud-tutorial-scroll,#udTutorialPanel .ud-tutorial-scroll{max-height:none!important;width:min(1200px,100%)!important;margin:0 auto;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:12px!important}
+
+/* Alpha 0.8 · move card: corner info does not cover numeric cooldown. */
+.battle-command-panel .ud-move-slot .ud-move-info,
+body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-slot .ud-move-info{top:4px!important;right:4px!important;bottom:auto!important;width:21px!important;height:21px!important;line-height:19px!important}
+.battle-command-panel .ud-move-slot .battle-move .cooldown,
+body:has(#battleView:not(.hidden)) .battle-command-panel .ud-move-slot .battle-move .cooldown{top:auto!important;right:4px!important;bottom:3px!important;float:none!important;min-width:18px;padding:1px 3px;border-radius:5px;background:#1b1a31;color:#f5dd85;font-size:11px;font-weight:900;text-align:center}
+.battle-command-panel .ud-move-slot .battle-move{padding-right:29px!important}
+.battle-command-panel .ud-move-slot .battle-move small{right:32px!important}
+
+/* Consumibles activos: iconos cuadrados y animación de utilización. */
+.ud-items-setup{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}.ud-item-setup-choice{display:flex;align-items:center;gap:6px;border:1px solid #64748b;border-radius:7px;padding:5px 9px;background:#20253c;color:#eee;font-size:12px}.ud-item-setup-choice[aria-pressed="true"]{background:#364d7c;border-color:#a7bcff}.ud-item-setup-choice img{height:27px;width:27px;object-fit:contain;image-rendering:pixelated}.ud-item-set-label{width:100%;font-size:12px;opacity:.9}.ud-item-selection-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.ud-item-selection-list button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;min-width:0;border:1px solid #64748b;border-radius:8px;background:#222942;color:#eee}.ud-item-selection-list button[disabled]{opacity:.33}.ud-item-selection-list button[aria-pressed="true"]{outline:2px solid #9dcaff}.ud-item-selection-list img{width:54px;height:54px;object-fit:contain;image-rendering:pixelated}.ud-item-selection-list small{font-size:10px}.ud-item-use-overlay{pointer-events:none;position:absolute;z-index:140;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:radial-gradient(ellipse,#172744c7,transparent 68%);animation:udItemShow 1.45s ease-in-out both;color:white;text-shadow:0 2px 3px black}.ud-item-use-overlay img{object-fit:contain;image-rendering:pixelated;width:25%;max-width:144px;aspect-ratio:1;filter:drop-shadow(0 0 16px #bcdcff)}@keyframes udItemShow{0%{opacity:0;transform:scale(.72)}20%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.2)}}.battle-command-left button#battleItem{grid-column:auto!important;min-width:0}.battle-command-left{grid-template-rows:repeat(2,minmax(0,1fr))!important}.battle-command-left button{min-height:30px}
+
+.battle-command-panel .battle-command-left button:first-of-type{grid-column:1!important;grid-row:1!important}.battle-command-panel .battle-command-left button:nth-of-type(2){grid-column:1!important;grid-row:2!important}.battle-command-panel .battle-command-left button:nth-of-type(3){grid-column:2!important;grid-row:1!important}.battle-command-panel .battle-command-left::after{grid-column:2!important;grid-row:2!important}
+@media(max-width:700px) and (orientation:portrait){body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left{grid-template-rows:repeat(3,minmax(0,1fr))!important}body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left button:nth-of-type(3){grid-column:1!important;grid-row:3!important}}
+
+/* Alpha 1.0: cuatro celdas fijas, sin panel flotante para consumibles. */
+.battle-command-panel .battle-command-left{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:6px!important;min-width:0!important;position:static!important}
+.battle-command-panel .battle-command-left .ud-action-spacer,.battle-command-panel .battle-command-left::after{display:none!important;content:none!important}
+.battle-command-panel .battle-command-left button{display:block!important;grid-column:auto!important;grid-row:auto!important;min-width:0!important;width:100%!important;height:100%!important;min-height:0!important;padding:6px!important}
+.battle-command-panel .battle-command-left #battleItem,.battle-command-panel .battle-command-left [data-lab-item-open]{grid-column:1!important;grid-row:1!important}
+.battle-command-panel .battle-command-left #battleSwitch{grid-column:1!important;grid-row:2!important}
+.battle-command-panel .battle-command-left #battleCatalog,.battle-command-panel .battle-command-left #battleUndoAction,.battle-command-panel .battle-command-left #battleCancelMove{grid-column:2!important;grid-row:1!important}
+.battle-command-panel .battle-command-left #battleItem:not(:disabled),.battle-command-panel .battle-command-left [data-lab-item-open]:not(:disabled){border:1px solid #8d81c7!important;background:linear-gradient(145deg,#39365c,#242942)!important;color:#f5f1ff!important;font-weight:700!important}
+.battle-command-panel .battle-command-left #battleItem:not(:disabled):hover,.battle-command-panel .battle-command-left [data-lab-item-open]:not(:disabled):hover{background:#504975!important}
+.ud-item-selection-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.ud-item-selection-list button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:148px;padding:16px 12px;border:1px solid #555a78;border-radius:14px;background:linear-gradient(155deg,#30354d,#1a1e31);box-shadow:0 5px 16px #0003;color:#f3f4fb;transition:border-color .13s,background .13s,transform .13s}
+.ud-item-selection-list button:hover:not(:disabled){border-color:#b5a7ff;background:linear-gradient(155deg,#404266,#242541);transform:translateY(-2px)}
+.ud-item-selection-list button[aria-pressed="true"]{outline:2px solid #bbacff;background:#3b3558}
+.ud-item-selection-list button:disabled{opacity:.35;filter:grayscale(.55);cursor:not-allowed}
+.ud-item-selection-list img{width:76px;height:76px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 7px 7px #0006)}
+.ud-item-selection-list strong{text-align:center;line-height:1.3}
+.ud-item-selection-list small{font-size:11px;color:#b7bbd1;line-height:1.3;text-align:center}
+.ud-item-use-overlay{gap:0!important}.ud-item-use-overlay strong{display:none!important}
+@media(max-width:620px){.ud-item-selection-list{gap:5px}.ud-item-selection-list button{padding:9px 4px;min-height:112px}.ud-item-selection-list img{width:50px;height:50px}}
+
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left .ud-action-spacer,body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left::after{display:none!important;content:none!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left #battleItem{grid-column:1!important;grid-row:1!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left #battleSwitch{grid-column:1!important;grid-row:2!important}
+body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left #battleCatalog,body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left #battleUndoAction,body:has(#battleView:not(.hidden)) #battleView .battle-command-panel .battle-command-left #battleCancelMove{grid-column:2!important;grid-row:1!important}
+
+/* Alpha 1.0 — Team Builder por tarjetas, dentro de la misma página. */
+#teamBuilder{max-width:1300px;margin-left:auto;margin-right:auto;position:relative}
+.ud-team-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.ud-team-top h2{margin:0}.ud-team-top small,.ud-team-top span{color:#b9bed5}
+.ud-team-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+.ud-team-tools input{flex:1;max-width:410px;min-width:0;padding:12px;border-radius:10px;border:1px solid #4d5577;background:#111524;color:white}
+.ud-team-cards{max-height:min(67vh,850px);overflow-y:auto;display:grid;gap:13px;padding:3px 7px 5px 1px;scrollbar-gutter:stable}
+.ud-team-card{padding:16px;border:1px solid #474b69;border-radius:14px;background:linear-gradient(135deg,#252a41,#1a1e30)}
+.ud-team-card h3{font-size:16px;margin:0 0 13px;overflow-wrap:anywhere}
+.ud-team-card-content{display:flex;align-items:stretch;gap:16px}
+.ud-team-card-visual{display:grid;grid-template-columns:minmax(0,4fr) minmax(95px,1fr);gap:14px;flex:1;min-width:0}
+.ud-team-slot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.ud-team-item-grid{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.ud-team-slot{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1.26;background:#14182a;border:1px solid #464d70;border-radius:10px;overflow:hidden;padding:5px}
+.ud-team-slot .ud-sprite-preview{width:100%;height:100%;min-height:0;max-width:100px;max-height:100px;pointer-events:none}
+.ud-team-slot .ud-sprite-preview img{width:200%;height:100%;object-fit:fill;max-width:none}
+.ud-team-slot img.ud-team-consumable{width:100%;height:100%;max-width:90px;object-fit:contain;image-rendering:pixelated}
+/* Las dos filas de personajes ocupan la misma altura visual que los tres consumibles. */
+.ud-team-card-visual .ud-team-slot-grid{aspect-ratio:2.25;grid-template-rows:repeat(2,minmax(0,1fr))}
+.ud-team-card-visual .ud-team-slot{aspect-ratio:auto!important;min-height:0}
+.ud-team-card-actions{display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:115px;flex-shrink:0}
+.ud-team-card-actions button{flex:1;padding:7px 10px;border-radius:9px}
+.ud-team-card-actions .ud-team-delete{background:#4b2631;border-color:#9b5366}
+.ud-team-team-empty{padding:26px;text-align:center;color:#b9bed5;border:1px dashed #59617c;border-radius:13px}
+.ud-team-edit-view{max-width:1150px;margin:auto}
+.ud-team-name-field{margin-bottom:20px}.ud-team-name-field input{max-width:600px}
+.ud-team-edit-layout{display:grid;grid-template-columns:minmax(0,4fr) minmax(100px,1fr);gap:18px}
+.ud-team-edit-layout .ud-team-slot{aspect-ratio:1.05;min-height:110px;cursor:pointer;border-style:dashed}
+.ud-team-edit-layout .ud-team-slot:focus-visible{outline:2px solid #c9bdff}
+.ud-team-edit-layout .ud-team-slot:has(img){border-style:solid}
+.ud-team-add{font-size:42px!important;color:#c5c5ed;font-weight:300!important;background:transparent!important;border:0!important;padding:0!important;display:grid;place-items:center;width:100%;height:100%}
+.ud-team-edit-layout .ud-team-item-grid .ud-team-slot{aspect-ratio:auto;min-height:0}
+.ud-team-slot .ud-team-remove{position:absolute;top:3px;right:3px;width:24px;height:24px;padding:0!important;background:#2d3248dd;border:1px solid #9296b0;border-radius:50%;font-size:17px;line-height:1;z-index:2}
+.ud-team-edit-actions{display:flex;justify-content:flex-end;gap:10px;margin:20px 0 5px}
+.ud-team-edit-actions button{min-width:135px}
+.ud-team-picker{position:fixed;inset:0;z-index:990000;background:#10131f;display:flex;flex-direction:column}
+.ud-team-picker[hidden]{display:none!important}.ud-team-picker-header{display:flex;justify-content:space-between;align-items:center;padding:9px 20px;background:#1d2234;border-bottom:1px solid #434b67}
+.ud-team-picker iframe{border:0;width:100%;flex:1;min-height:0}
+@media(max-width:740px){.ud-team-card{padding:9px}.ud-team-card-content{gap:7px}.ud-team-card-visual{gap:6px;grid-template-columns:minmax(0,4fr) minmax(45px,1fr)}.ud-team-slot-grid{gap:3px}.ud-team-item-grid{gap:3px}.ud-team-slot{padding:2px}.ud-team-card-actions{width:78px;gap:4px}.ud-team-card-actions button{font-size:11px;padding:6px 1px}.ud-team-edit-layout{gap:8px;grid-template-columns:minmax(0,4fr) minmax(58px,1fr)}.ud-team-edit-layout .ud-team-slot{min-height:60px}.ud-team-add{font-size:32px!important}}
+</style><link rel="stylesheet" href="/battle-visuals.css"><script defer src="/narrator-templates.js"></script><script defer src="/battle-visuals.js"></script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5741352742672431" crossorigin="anonymous"></script><link rel="stylesheet" href="/ud-pixel-ui.css"><script defer src="/ud-main-menu.js"></script><link rel="stylesheet" href="/ud-main-menu.css"><link rel="stylesheet" href="/ud-team-chooser.css"><style>.battle-sprite-window .ud-idle-gif{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;pointer-events:none;z-index:2}.battle-sprite-window.ud-idle-ready>.battle-sprite-sheet{opacity:0}</style><link rel="stylesheet" href="/ud-mobile-responsive.css"><link rel="stylesheet" href="/ud-loading-screen.css"></head><body><div id="udLoadingScreen" class="ud-loading-screen" role="status" aria-live="polite"><div class="ud-loading-content"><div class="ud-loading-title">UNIVERSAL DUELS</div><div class="ud-loading-track" aria-hidden="true"><span id="udLoadingBar" class="ud-loading-bar"></span></div><div id="udLoadingMessage" class="ud-loading-message">Cargando el juego…</div></div></div><script src="/ud-loading-screen.js"></script><div class="wrap"><header class="top"><div class="brand"><button type="button" class="ud-profile-logo" id="udProfileOpen" data-avatar-customizable="true" title="Perfil" aria-label="Abrir perfil"><img class="ud-profile-avatar" data-avatar-slot="profile" src="/assets/profile-default.svg" alt=""></button><div class="brand-text"><h1>Universal Duels</h1></div></div><nav><span class="badge">Alpha 1.0</span></nav></header>
+<section id="home" class="ud-home-stage" aria-label="Menú principal">
+  <div class="ud-menu-backdrop" aria-hidden="true"></div>
+  <div class="ud-home-character" id="udHomeCharacter"><button type="button" class="ud-home-character-add" id="udHomeCharacterSelect" aria-label="Elegir personaje destacado">+</button><div id="udHomeCharacterSprite" class="ud-home-character-sprite"></div></div>
+  <div class="ud-home-character-overlay" id="udHomeCharacterOverlay" role="dialog" aria-modal="true" aria-label="Elegir personaje" hidden><div class="ud-home-character-dialog"><header><strong>Personajes</strong><button id="udHomeCharacterClose" type="button">Cerrar</button></header><iframe id="udHomeCharacterFrame" title="Catálogo de personajes"></iframe></div></div>
+  <div class="ud-home-left">
+    <div class="ud-play-panel" id="udPlayPanel" hidden><h2 id="udModeHeading">Sala</h2><div id="udLimitedModeChoices" hidden><button type="button" id="udLimitedPractice">Partida de práctica</button><button type="button" id="udLimitedPrivate">Partida privada</button></div><div id="udPrivateRoomFields"><div class="ud-room-entry"><label class="field">Nombre<input id="name" maxlength="20" placeholder="Jugador"></label><button id="create" class="primary">Crear sala</button></div><div class="ud-room-entry"><label class="field">Código<input id="joinCode" maxlength="6" placeholder="ABC234" style="text-transform:uppercase"></label><button id="join">Entrar</button></div></div></div>
+    <p id="udLimitedNotice" hidden>Estamos preparando Beta 0.1. Durante la transición podés jugar partidas de práctica y privadas sin cuenta.</p><p id="homeStatus" class="status" role="status"></p>
+  </div>
+  <nav class="ud-home-right" aria-label="Menú principal">
+    <div class="ud-home-links">
+      <button type="button" class="ud-menu-tile" id="udHomePractice">Entrenamiento</button>
+      <button type="button" class="ud-menu-tile" id="udHomeCatalog">Catálogo</button>
+      <button type="button" class="ud-menu-tile" id="udHomeTeams">Equipos</button>
+      <button type="button" class="ud-menu-tile" id="udTutorialOpen">Tutorial</button>
+      <button type="button" class="ud-menu-tile" id="udGuideOpen">Guía</button>
+      <button type="button" class="ud-menu-tile hidden" id="udStatsOpen">Estadísticas</button>
+    </div>
+    <button type="button" class="ud-menu-play primary" id="udMenuPlay" aria-expanded="false" aria-controls="udPlayPanel">JUGAR</button>
+  </nav>
+</section>
+<section id="teamBuilder" class="panel hidden ud-team-builder">
+ <div class="ud-team-list-view" id="udTeamListView">
+   <header class="ud-team-top"><div><h2>Team Builder</h2><small id="udTeamCount" aria-label="Equipos guardados">0/5</small></div><button type="button" id="udBuilderBack">Volver al menú</button></header>
+   <div class="ud-team-tools"><input id="udTeamSearch" type="search" placeholder="Buscar" aria-label="Buscar equipo, personaje o consumible" autocomplete="off"><button type="button" id="udTeamCreate" class="primary">+ Crear nuevo equipo</button></div>
+   <div id="udTeamCards" class="ud-team-cards" aria-live="polite"></div>
+   <p id="udBuilderStatus" role="status"></p>
+ </div>
+ <div class="ud-team-edit-view hidden" id="udTeamEditView">
+   <header class="ud-team-top"><h2 id="udTeamEditHeading">Crear equipo</h2><span id="udTeamEditCount">0 / 8 personajes · 0 / 3 consumibles</span></header>
+   <label class="field ud-team-name-field">Nombre del equipo<input id="udBuilderName" maxlength="36" placeholder="Nombre del equipo" autocomplete="off"></label>
+   <div class="ud-team-edit-layout"><div id="udBuilderSlots" class="ud-team-slot-grid" aria-label="Personajes del equipo"></div><div id="udBuilderObjects" class="ud-team-item-grid" aria-label="Consumibles del equipo"></div></div>
+   <div class="ud-team-edit-actions"><button type="button" id="udBuilderSave" class="primary">Guardar</button><button type="button" id="udBuilderCancel">Cancelar</button></div>
+   <p id="udTeamEditStatus" role="status"></p>
+ </div>
+ <div id="udTeamPicker" class="ud-team-picker" role="dialog" aria-modal="true" aria-label="Elegir personaje o consumible" hidden><div class="ud-team-picker-header"><strong id="udTeamPickerTitle">Elegir</strong><button type="button" id="udTeamPickerClose">Cancelar</button></div><iframe id="udTeamPickerFrame" title="Catálogo para seleccionar personajes y consumibles"></iframe></div>
+</section>
+<section id="lobby" class="hidden"><div class="panel"><div class="row" style="justify-content:space-between"><div><small class="muted">Sala</small><div id="roomCode" class="roomcode"></div></div><div class="row"><button id="copyCode">Copiar código</button><button id="udLeaveRoom" class="danger">Salir de la sala</button></div></div><div id="players" class="players" style="margin-top:12px"></div><h3>Modalidad</h3><div class="grid2"><div><small class="muted">Combate</small><div class="toggle-group" id="roomBattleMode"><button data-value="singles">Singles</button><button data-value="doubles">Doubles</button></div></div><div><small class="muted">Equipo</small><div class="toggle-group" id="roomTeamMode"><button data-value="picked">Picked Team</button><button data-value="random">Random Team</button></div></div></div><p id="roomStatus" class="status"></p></div><div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Tu equipo</h2><label class="ud-legacy-team-controls hidden">Equipo guardado <select id="udLobbyTeams"><option value="">Elegir equipo</option></select></label><button id="diceTeam" class="ud-legacy-team-controls hidden" title="Armar 8 al azar">Equipo al azar</button></div><p id="randomNotice" class="muted hidden">Random Team activo: tu equipo se sorteará al comenzar y permanecerá oculto hasta la batalla. Tu Picked Team se conserva.</p><div id="udRoomTeamMount"></div><div class="team-layout ud-legacy-team-controls hidden" id="teamEditor"><div><div class="field"><label>Buscar personaje</label><input id="teamSearch" type="search" placeholder="Nombre, tipo o etiqueta"></div><div id="roster" class="roster" style="margin-top:10px"></div></div><div><div class="row" style="justify-content:space-between"><strong>Orden del equipo</strong><span id="teamCount">0 / 8</span></div><p class="muted" style="font-size:12px">Arrastrá las casillas para ordenar. #1 sale en Singles; #1 y #2 salen en Doubles.</p><div id="teamSlots" class="team-slots"></div><div id="udLobbyObjects" class="ud-items-setup"></div><div class="row" style="margin-top:14px"><button id="saveTeam" class="primary">Guardar equipo</button><button id="ready">Estoy listo</button></div><p id="teamStatus" class="status"></p></div></div></div></section>
+<section id="battleView" class="hidden"><div class="battle-shell ud-online-battle-shell"><div class="battle-toolbar"><strong id="battleModeLabel">Singles</strong><span id="roundLabel" class="battle-round-label"></span><span class="spacer"></span><button data-battle-modal="player">Efectos jugador</button><button data-battle-modal="enemy">Efectos rival</button><button data-battle-modal="environment">Campo · Clima · Escenario</button><button data-battle-modal="types">Tabla de tipos</button><button data-battle-modal="log">Battle log</button></div><div class="battle-stage" id="battleStage"><div class="battle-message">Esperando el inicio.</div></div><aside class="ud-combat-info" id="udCombatInfo" aria-label="Información del combate"></aside><div class="battle-command-panel" id="battleCommandPanel" aria-label="Acciones de combate"></div></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button id="surrender" class="danger">Rendirse</button></div></section>
+</div><div id="udEmbeddedOverlay" class="ud-embedded-overlay" hidden><div class="ud-embedded-header"><strong id="udEmbeddedTitle">Catálogo</strong><button type="button" id="udEmbeddedClose">Cerrar</button></div><iframe id="udEmbeddedFrame" title="Sección de Universal Duels" loading="lazy"></iframe></div>
+<div id="udAuthGate" hidden role="dialog" aria-modal="true" aria-labelledby="udAuthTitle" style="position:fixed;inset:0;z-index:1000000;background:#090c19f2;display:grid;place-items:center;padding:16px">
+  <div class="panel" style="width:min(430px,98vw);text-align:center"><img src="/assets/universal-duels-logo.webp" alt="" style="max-width:150px;max-height:115px;object-fit:contain"><h2 id="udAuthTitle">Bienvenido a Universal Duels</h2><p>Podés jugar con Google o como invitado. El tutorial es una partida real que te enseña lo esencial.</p>
+  <div id="udGoogleButton" style="display:flex;justify-content:center;margin:12px 0"></div><button type="button" id="udGuestButton" class="primary" style="width:100%">Jugar como invitado · Tutorial opcional</button><p id="udAuthStatus" class="status" role="status"></p></div>
+</div>
+<div id="udAccountBar" class="panel" hidden style="padding:7px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><span id="udAccountName">Invitado</span><div class="row"><button type="button" id="udAccountEditNick" hidden>Perfil</button><button type="button" id="udAccountLogout">Cerrar sesión</button></div></div>
+<div id="udStatsPanel" class="ud-tutorial-panel" hidden role="dialog" aria-modal="true" aria-labelledby="udStatsTitle">
+  <div class="ud-tutorial-scroll"><div class="row" style="justify-content:space-between"><h2 id="udStatsTitle">Estadísticas del jugador</h2><button type="button" id="udStatsClose" class="primary">Volver al menú principal</button></div>
+  <div id="udStatsIdentity" class="status"></div><div class="row" style="margin:10px 0"><label>Nick <input id="udStatsNick" maxlength="20" autocomplete="off" placeholder="Nick" style="padding:10px;background:#151829;color:white;border:1px solid #555b78;border-radius:8px"></label><button type="button" id="udStatsSaveNick">Guardar nick</button></div>
+  <div id="udStatsContent"></div><p id="udStatsStatus" role="status"></p>
+  </div>
+</div><div id="udTutorialPanel" class="ud-tutorial-panel" hidden role="dialog" aria-modal="true" aria-labelledby="udTutorialHeading"><div class="ud-tutorial-scroll"><div class="row" style="justify-content:space-between;align-items:center"><h2 id="udTutorialHeading">Tutorial de Universal Duels</h2><button type="button" id="udTutorialClose" class="primary">Volver al menú principal</button></div><div id="udTutorialContent"></div></div></div><div id="udRotateDevice" role="status"><div><strong>Girá tu teléfono</strong><p>Universal Duels está adaptado para jugar en vertical.</p><span style="font-size:40px" aria-hidden="true">↻</span></div></div><div class="battle-modal" id="battleModal" hidden><div class="battle-modal-card"><header><h3 id="battleModalTitle">Detalles</h3><button id="battleModalClose">Cerrar</button></header><div id="battleModalBody"></div></div></div>
+<script src="/sprite-renderer.js"></script><script src="/status-sprite-fx.js"></script><script src="/battle-ui-stability.js"></script><script src="/type-icon-cleanup.js"></script><script type="module">import {createSoundDirector} from '/audio-director.js';window.udSound=createSoundDirector();window.udSound.context('lobby');</script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPE_NAMES={fuego:'Fuego',planta:'Planta',roca:'Roca',hielo:'Hielo',rayo:'Rayo',metal:'Metal',guerra:'Guerra',mente:'Mente',encanto:'Encanto',espectro:'Espectro',divinidad:'Divinidad',luz:'Luz',oscuridad:'Oscuridad',viento:'Viento',dragon:'Dragón',agua:'Agua',veneno:'Veneno',tecnologia:'Tecnología',agilidad:'Agilidad',valor:'Valor'},TARGET_NAMES={self:'Sí mismo',ally_team:'Equipo aliado',enemy_team:'Equipo contrario',single:'Un objetivo',ally:'Aliado',all:'Todos (menos el usuario)',all_active:'Todos',enemy_direct:'Rival directo',enemy_inverse:'Objetivo inverso'};
+let uiLayoutAppliedRevision='';let udUiOptions={};let udUiLabels={};window.udNarratorRules=[];function udText(key,fallback){return udUiLabels[key]||fallback;}function udApplyOvalLayout(oval){const v=oval||{};for(const [key,css,defaultValue] of [['x','--ud-oval-x',1],['y','--ud-oval-y',8],['width','--ud-oval-width',98],['height','--ud-oval-height',41]]){const n=Number(v[key]);document.documentElement.style.setProperty(css,(Number.isFinite(n)&&n>=0&&n<=100?n:defaultValue)+'%');}}
+function applyUiLayout(config,rev){udApplyOvalLayout(config?.fieldOval);if(uiLayoutAppliedRevision===rev)return;uiLayoutAppliedRevision=rev;udUiLabels=config?.labels||{};udUiOptions=config?.options||{};window.udNarratorRules=config?.narratorRules||[];const selectors={brand:'.brand h1',subtitle:'.brand small',createTitle:'#home h2',roomTitle:'#lobby small.muted',battleTitle:'#battleModeLabel',tutorialTitle:'[data-tutorial-title]',battleMoveLabel:'#battleMoveInfo',battleSwitchLabel:'#battleSwitch',battleInfoLabel:'[data-battle-modal=environment]',battleLogLabel:'[data-battle-modal=log]',battlePlayerEffects:'[data-battle-modal=player]',battleEnemyEffects:'[data-battle-modal=enemy]',battleTypesLabel:'[data-battle-modal=types]',battleSurrender:'#surrender',battleSpeedLabel:'.battle-speed span',battleSpeedNormal:'[data-speed=normal]',battleSpeedFast:'[data-speed=fast]',battleSpeedDouble:'[data-speed=x2]'};for(const [key,value] of Object.entries(udUiLabels)){const el=document.querySelector(selectors[key]);if(el&&typeof value==='string'&&value.length<=160)el.textContent=value;}const root=document.querySelector('#home')?.parentElement;if(root&&Array.isArray(config?.order)){for(const id of config.order){const el=document.getElementById(id);if(el&&el.parentElement===root)root.append(el);}}const toolbar=document.querySelector('.battle-toolbar');if(toolbar&&Array.isArray(config?.toolbar)){for(const id of config.toolbar){const el=toolbar.querySelector(`[data-battle-modal="${id}"]`);if(el)toolbar.append(el);}}}
+let udPublishedIdleGifs=new Set(),catalog=null,chart={},revision='',ws=null,role=null,room=null,battle=null,team=[],teamSaved=false,homeBattleMode='singles',homeTeamMode='picked';
+let currentCode='',currentName='',reconnectAttempt=0,reconnectHandle=null,controller=true,connectionWanted=false;
+const sessionKey=code=>'ud-alpha-session:'+code;
+function bindToggle(id,get,set){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{set(b.dataset.value);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});}
+// Modalidad y equipo solo se configuran dentro de la sala.
+async function loadCatalog(rev=''){const r=await fetch('/api/catalog'+(rev?'/'+encodeURIComponent(rev):'')),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'No se pudo cargar el catálogo.');catalog=d.catalog;udPublishedIdleGifs=new Set(d.idleGifs||[]);chart=d.chart||{};revision=d.revision;window.udRenderHomeHero?.();window.UDOnlineChooser?.draw();udNeutralSceneId=d.neutralSceneImageId||'';applyUiLayout(d.uiLayout,revision);renderRoster();udRenderItemSelectors();return d;}
+function udIdleGif(id,view,rev=revision){return udPublishedIdleGifs.has(id+'/'+view)?'/api/idle-gifs/'+encodeURIComponent(id)+'/'+view+(rev?'?revision='+encodeURIComponent(rev):''):'';}
+window.udGetMenuEntity=id=>catalog?.entities?.[id];window.udGetMenuRevision=()=>revision;window.udGetMenuIdleGif=id=>udIdleGif(id,'front');function entity(id){return catalog?.entities?.[id]}function move(id){return catalog?.moves?.[id]}function spriteUrl(id,rev=revision){const sid=entity(id)?.definition?.spriteId;return sid?'/api/sprites/'+encodeURIComponent(sid)+(rev?'?revision='+encodeURIComponent(rev):''):''}
+function entityCard(e){const d=e.definition||{},url=spriteUrl(e.id);return`<button class="entity ${team.includes(e.id)?'selected':''}" data-entity="${esc(e.id)}">${url?`<span class="thumb ud-sprite-preview" data-view="front"><img class="battle-sprite-sheet" src="${url}" alt=""></span>`:''}<span><strong>${esc(e.name)}</strong><span class="types">${(d.types||[]).map(t=>typeMark(t)).join('')}</span></span></button>`}
+function renderRoster(){if(!catalog)return;const q=$('teamSearch').value.trim().toLowerCase(),list=Object.values(catalog.entities||{}).filter(e=>!q||[e.name,...(e.definition?.types||[]).map(t=>TYPE_NAMES[t]||t),...(e.definition?.tags||[])].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));$('roster').innerHTML=list.map(entityCard).join('');wireTypeMarks($('roster'));window.UDSprites?.mount($('roster'));$('roster').querySelectorAll('[data-entity]').forEach(b=>b.onclick=()=>toggleTeam(b.dataset.entity));renderTeam();}
+function toggleTeam(id){if(room?.teamMode==='random')return;const i=team.indexOf(id);if(i>=0)team.splice(i,1);else if(team.length<8)team.push(id);teamSaved=false;renderRoster();}
+let dragIndex=null;function renderTeam(){const random=room?.teamMode==='random';$('teamCount').textContent=team.length+' / 8';$('teamSlots').innerHTML=Array.from({length:8},(_,i)=>{const id=team[i],e=entity(id);return`<div class="team-slot" data-index="${i}" ${id&&!random?'draggable="true"':''}><span class="n">${i+1}</span>${e?`<strong>${esc(e.name)}</strong>${!random?`<button class="remove" data-remove="${i}">×</button>`:''}`:'<span class="muted">Vacío</span>'}</div>`}).join('');$('teamSlots').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{team.splice(Number(b.dataset.remove),1);teamSaved=false;renderRoster();});$('teamSlots').querySelectorAll('[draggable=true]').forEach(el=>{el.ondragstart=()=>dragIndex=Number(el.dataset.index);el.ondragover=e=>{e.preventDefault();el.classList.add('drag-over')};el.ondragleave=()=>el.classList.remove('drag-over');el.ondrop=e=>{e.preventDefault();const to=Number(el.dataset.index);el.classList.remove('drag-over');if(dragIndex===null||to===dragIndex)return;const[x]=team.splice(dragIndex,1);team.splice(to,0,x);dragIndex=null;teamSaved=false;renderRoster();};});$('roster').classList.toggle('team-disabled',random);$('teamSlots').classList.toggle('team-disabled',random);$('randomNotice').classList.toggle('hidden',!random);$('diceTeam').disabled=random;$('saveTeam').disabled=random||team.length!==8;$('ready').disabled=room?.teamMode==='picked'&&!teamSaved;}
+$('teamSearch').oninput=renderRoster;$('diceTeam').onclick=()=>{const ids=Object.keys(catalog.entities||{});for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}team=ids.slice(0,8);teamSaved=false;renderRoster();};$('saveTeam').onclick=()=>{if(team.length!==8)return;send({type:'team',team,items:[...udSelectedItems]});teamSaved=true;localStorage.setItem('ud-alpha-team',JSON.stringify(team));$('teamStatus').textContent='Equipo guardado.';renderTeam();};$('ready').onclick=()=>{const me=room?.players.find(p=>p.role===role);send({type:'ready',ready:!me?.ready});};
+function send(x){if(!controller){$('roomStatus').textContent='Este dispositivo está en modo observador.';return false;}if(ws?.readyState===1){try{ws.send(JSON.stringify(x));return true;}catch{}}return false}async function createRoom(){window.UDLoadingScreen?.begin('Creando sala…');try{const name=$('name').value.trim()||'Jugador';localStorage.setItem('ud-alpha-name',name);const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,battleMode:homeBattleMode,teamMode:homeTeamMode})}),d=await r.json();if(!r.ok)throw Error(d.error);connect(d.code,name)}catch(e){window.UDLoadingScreen?.cancel();$('homeStatus').textContent=e.message;$('homeStatus').className='error'}}
+function connect(code,name){code=String(code||'').trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){window.UDLoadingScreen?.cancel();return $('homeStatus').textContent='Código inválido.';}
+ window.UDLoadingScreen?.begin('Entrando a la sala…');
+ currentCode=code;currentName=name;connectionWanted=true;localStorage.setItem('ud-alpha-name',name);
+ if(reconnectHandle){clearTimeout(reconnectHandle);reconnectHandle=null;}
+ if(ws&&ws.readyState<=1){ws.onclose=null;ws.close();}
+ const proto=location.protocol==='https:'?'wss':'ws',credential=localStorage.getItem(sessionKey(code))||'';
+ const url=`${proto}://${location.host}/api/rooms/${code}?name=${encodeURIComponent(name)}${credential?'&session='+encodeURIComponent(credential):''}`;
+ const socket=new WebSocket(url);ws=socket;
+ socket.onopen=()=>{if(ws!==socket)return;reconnectAttempt=0;$('home').classList.add('hidden');$('lobby').classList.remove('hidden');window.UDLoadingScreen?.finish();};
+ socket.onmessage=e=>{if(ws===socket)handle(JSON.parse(e.data))};
+ socket.onclose=()=>{window.UDLoadingScreen?.cancel();if(ws!==socket||!connectionWanted)return;$('roomStatus').textContent='Conexión perdida. Reconectando…';
+  const delay=Math.min(15000,1000*2**Math.min(4,reconnectAttempt++));reconnectHandle=setTimeout(()=>connect(currentCode,currentName),delay);};
+}
+$('create').onclick=createRoom;$('join').onclick=()=>connect($('joinCode').value,$('name').value.trim()||'Jugador');$('name').addEventListener('input',()=>localStorage.setItem('ud-alpha-name',$('name').value.trim()));$('copyCode').onclick=()=>navigator.clipboard?.writeText(room?.code||'');$('udLeaveRoom').onclick=()=>{if(!currentCode)return;window.UDLoadingScreen?.begin('Saliendo de la sala…');send({type:'leave_room'});setTimeout(()=>{if(connectionWanted)udBackToHome();},550);};function udBackToHome(){const old=currentCode;connectionWanted=false;clearOrderAckTimer();if(reconnectHandle)clearTimeout(reconnectHandle);reconnectHandle=null;ws?.close();ws=null;localStorage.removeItem('ud-alpha-last-room');if(old)localStorage.removeItem(sessionKey(old));currentCode='';role=null;room=null;battle=null;actionDraft=[];pendingLocalOrder=null;$('lobby').classList.add('hidden');$('battleView').classList.add('hidden');$('home').classList.remove('hidden');window.UDLoadingScreen?.finish();window.udRotateHomeScene?.();window.udSound?.context('lobby',{revision});}
+function renderRoom(){if(!room)return;$('roomCode').textContent=room.code;$('players').innerHTML=['host','guest'].map(r=>{const p=room.players.find(x=>x.role===r);return`<div class="player-card"><span class="dot ${p?.connected?'on':''}"></span><strong>${esc(p?.name||'Esperando jugador…')}</strong>${r===role?' · Vos':''}<br><small>${p?(room.teamMode==='random'?'Equipo oculto':p.teamCount+'/8')+' · '+(p.ready?'Listo':'No listo'):'Sin conectar'}</small></div>`}).join('');for(const[id,value]of[['roomBattleMode',room.battleMode],['roomTeamMode',room.teamMode]])$(id).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.value===value));b.disabled=role!=='host'||room.battleStatus==='playing';});const me=room.players.find(p=>p.role===role);teamSaved=!!me&&me.teamCount===8;$('ready').textContent=me?.ready?'Cancelar listo':'Estoy listo';udRenderItemSelectors();$('roomStatus').textContent=room.players.length<2?'Compartí el código con tu rival.':room.players.every(p=>p.ready)?'Iniciando batalla…':'Configuren la batalla y márquense listos.';renderRoster();}
+for(const id of['roomBattleMode','roomTeamMode'])$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{if(role!=='host')return;send({type:'settings',battleMode:id==='roomBattleMode'?b.dataset.value:room.battleMode,teamMode:id==='roomTeamMode'?b.dataset.value:room.teamMode});});
+
+let battleLastData=null,battleDisplayData=null,battleAnimating=false,battleSpeed='normal',displayedBattleLog=[],battleModalKind='',battleInfoMode=false,pendingLocalOrder=null,actionDraft=[];
+let udOrderAckTimer=null;
+function clearOrderAckTimer(){if(udOrderAckTimer!==null){clearTimeout(udOrderAckTimer);udOrderAckTimer=null;}}
+function orderCacheKey(){return 'ud-order-pending:'+String(currentCode||'');}
+function rememberOrder(order,round){try{sessionStorage.setItem(orderCacheKey(),JSON.stringify({round,order}));}catch{}}
+function clearRememberedOrder(){clearOrderAckTimer();try{sessionStorage.removeItem(orderCacheKey());}catch{}}
+function restoreRememberedOrder(round){try{const p=JSON.parse(sessionStorage.getItem(orderCacheKey())||'null');return p&&Number(p.round)===Number(round)&&p.order?.actions?p.order:null;}catch{return null;}}
+function sendPendingOrder(){if(!battle||battle.status!=='playing'||battle.phase!=='action'||battle.submitted||!controller)return false;
+ const order=pendingLocalOrder||restoreRememberedOrder(battle.round);if(!order)return false;
+ pendingLocalOrder=order;const sent=send({type:'select_order',round:battle.round,order});
+ if(!sent)$('roundLabel').textContent='Sin conexión · se enviará al reconectar';
+ // Retry ONLY an unacknowledged action (not a polling loop for game state).
+ // The server de-duplicates submissions for the same round. Cancel on ACK.
+ if(udOrderAckTimer===null){const expectedRound=battle.round;udOrderAckTimer=setTimeout(()=>{udOrderAckTimer=null;if(battle&&Number(battle.round)===Number(expectedRound)&&!battle.submitted&&battle.status==='playing'&&battle.phase==='action')sendPendingOrder();},3500);}
+ return sent;
+}
+
+let udPlaybackDeadline=0;const sleep=ms=>new Promise(r=>setTimeout(r,ms)),speedFactor=()=>({normal:1.2,fast:.78,x2:.52}[battleSpeed]||1.2),wait=ms=>sleep(Math.min(Math.round(ms*speedFactor()),udPlaybackDeadline?Math.max(0,udPlaybackDeadline-Date.now()):Infinity)),clone=v=>structuredClone(v);function playerSide(){return role==='guest'?'right':'left'}
+function pUnits(data){const left=playerSide()==='left';return{playerActive:left?data.leftActive:data.rightActive,enemyActive:left?data.rightActive:data.leftActive,playerTeam:left?data.leftTeam:data.rightTeam,enemyTeam:left?data.rightTeam:data.leftTeam,playerSide:left?'left':'right',enemySide:left?'right':'left'};}
+function typeMark(t,table=false){if(t==='neutral')return '<span class="ud-type-mark">Neutral</span>';const name=TYPE_NAMES[t]||t,url='/api/type-icons/'+encodeURIComponent(t)+'?revision='+encodeURIComponent(battle?.revision||revision);return `<span class="ud-type-mark ${table?'ud-type-table':''}"><span class="ud-type-text">${esc(name)}</span><img src="${url}" alt="" hidden></span>`;}
+function wireTypeMarks(root=document){root.querySelectorAll('.ud-type-mark img:not([data-listened])').forEach(img=>{img.dataset.listened='1';const show=()=>{if(img.naturalWidth>0){img.hidden=false;if(!img.closest('.ud-type-table'))img.previousElementSibling.hidden=true;}};img.addEventListener('load',show);img.addEventListener('error',()=>{img.hidden=true;img.previousElementSibling.hidden=false;});if(img.complete)show();});}
+const UD_STAT_NAMES={attack:'Ataque',defense:'Defensa',specialAttack:'Ataque especial',specialDefense:'Defensa especial',speed:'Velocidad',accuracy:'Precisión',evasion:'Evasión',criticalChance:'Prob. de crítico'};
+const udStatBursts=new Map();
+function udStage(u,k){return Number(u?.stages?.[k]||0)+Number(u?.environmentStages?.[k]||0)+Number(u?.statusStages?.[k]||0)+Number(u?.passiveStages?.[k]||0);}
+function udStatKey(u,slot){return `${u?.side||''}:${u?.teamIndex??slot??u?.activeSlot??0}`;}
+function udStatDelta(before,after,slot){
+ if(!before||!after)return [];
+ return Object.keys(UD_STAT_NAMES).map(stat=>({stat,delta:udStage(after,stat)-udStage(before,stat),side:after.side,teamIndex:after.teamIndex,slot})).filter(x=>x.delta);
+}
+function udStageBursts(u,slot){const now=Date.now();return(udStatBursts.get(udStatKey(u,slot))||[]).filter(x=>now-x.at<2700).map((x,i)=>`<span class="battle-stat-burst ${x.delta>0?'up':'down'}" style="top:${i*27}px"><span class="icon">${x.delta>0?'⇧':'⇩'}</span>${UD_STAT_NAMES[x.stat]||x.stat||'Estadística'} ${x.delta>0?'+':''}${x.delta}</span>`).join('');}
+function udStatFromLine(line){
+ const m=String(line).match(/^((?:PS|Ataque(?: especial)?|Defensa(?: especial)?|Velocidad|Precisión|Evasión|Prob(?:abilidad)?\.? de crítico)) de (.+?) (subió \+|bajó -)(\d+)\.$/);
+ if(!m)return[];const u=findUnitByIdentity(m[2]);if(!u)return[];
+ const stat=Object.keys(UD_STAT_NAMES).find(k=>UD_STAT_NAMES[k]===m[1]);if(!stat)return[];
+ return [{delta:Number(m[4])*(m[3].startsWith('subió')?1:-1),stat,side:u.side,teamIndex:u.teamIndex,slot:u.activeSlot}];
+}
+const udLineStatType=line=>String(line).match(/^(Ataque(?: especial)?|Defensa(?: especial)?|Velocidad|Precisión|Evasión|Prob(?:abilidad)?\.? de crítico) de .+? (?:subió \+|bajó -)\d+(?: por .+)?\.$/)?.[1]||'';
+const udLineStatActor=line=>String(line).match(/^(?:Ataque(?: especial)?|Defensa(?: especial)?|Velocidad|Precisión|Evasión|Prob(?:abilidad)?\.? de crítico) de (.+?) (?:subió \+|bajó -)\d+(?: por .+)?\.$/)?.[1]||'';
+async function udAnimateStatGroups(changes,message){
+ const groups=new Map(),seen=new Set();
+ for(const ch of changes){if(!ch.stat||!ch.delta)continue;const key=[ch.side,ch.teamIndex,ch.stat].join(':');if(seen.has(key))continue;seen.add(key);if(!groups.has(ch.stat))groups.set(ch.stat,[]);groups.get(ch.stat).push(ch);}
+ for(const [,group] of groups){
+   udStatBursts.clear();const now=Date.now();
+   for(const ch of group)udStatBursts.set([ch.side,ch.teamIndex].join(':'),[{stat:ch.stat,delta:ch.delta,at:now}]);
+   renderBattle(battleDisplayData,message);
+   window.udSound?.effect(group[0].delta>0?'stat-up':'stat-down');
+   await wait(Math.floor(2000/Math.max(1,groups.size))); // Distribuir las animaciones de stats dentro del mensaje de 2,5 s.
+ }
+ udStatBursts.clear();if(groups.size)renderBattle(battleDisplayData,message);
+}
+function udPlayStatFx(changes,line){if(changes.length){const biggest=changes.reduce((a,b)=>Math.abs(a.delta)>=Math.abs(b.delta)?a:b);window.udSound?.effect(biggest.delta>0?'stat-up':'stat-down');return true;}
+  if(/(?: subió \+\d+| bajó -\d+)\.$/.test(String(line))){window.udSound?.effect(/subió/.test(line)?'stat-up':'stat-down');return true;}return false;}
+const udKoTransitions=new Set();
+function udKoKey(u){return `${u.side}:${u.activeSlot}:${u.teamIndex}`;}
+function unitHTML(u,view,slot){if(!u||(u.hp<=0&&!udKoTransitions.has(udKoKey(u))))return '';const choosing=view==='player'&&battle?.status==='playing'&&battle?.phase==='action'&&!battleAnimating&&!battle?.submitted&&!pendingLocalOrder&&battleLastData&&Number(nextActionSlot(battleLastData))===Number(slot);const url=spriteUrl(u?.id,battle?.revision),pct=u?.maxHp?Math.max(0,u.hp/u.maxHp*100):0,status=u?.status?catalog?.statuses?.[u.status.id]:null,rawColor=status?.definition?.visualColor||'#ff7043',color=/^#[a-f0-9]{6}$/i.test(rawColor)?rawColor:'#ff7043',opacity=Math.max(0,Math.min(100,Number(status?.definition?.visualOpacity??10)))/100,rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4),statusInk=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])<.18?'#fff':'#111';const statusFx=window.UDStatusVisual.definition(u?.side,slot,color,opacity,Boolean(status));return`<div class="battle-unit ${view} slot-${slot}${choosing?' ud-choosing-action':''}" data-team-index="${Number(u.teamIndex)}" data-character-id="${esc(u.id)}" data-side="${u?.side}" data-slot="${slot}"><div class="battle-nameplate"><strong><span>${esc(u?.name||'—')}</span><span>${(u?.types||[]).map(t=>typeMark(t)).join('')}</span></strong><div class="battle-hp-track"><div class="battle-hp-fill" style="width:${pct}%;background:hsl(${Math.max(0,Math.min(120,pct*1.2))} 85% 40%)"></div></div><div class="battle-hp-text">${u?.hp??0} / ${u?.maxHp??0} PS</div>${status?`<span class="battle-status-label" style="background:${color};--status-ink:${statusInk}">${esc(status.name)}</span>`:''}</div><div class="battle-sprite-window${statusFx.active?' ud-has-status':''}" style="--status-color:${color};--status-opacity:${status?opacity:0};--ud-status-filter:${statusFx.filter}">${statusFx.defs}${url?`<img class="battle-sprite-sheet" src="${url}" alt="">`:''}${udIdleGif(u.id,view==='player'?'back':'front',battle?.revision)?`<img class="ud-idle-gif" src="${udIdleGif(u.id,view==='player'?'back':'front',battle?.revision)}" alt="" onload="this.parentElement?.classList.add('ud-idle-ready')" onerror="this.parentElement?.classList.remove('ud-idle-ready');this.remove()">`:''}</div><div class="battle-stat-layer">${udStageBursts(u,slot)}</div></div>`}
+function affinity(moveType,target){let n=0;for(const t of target?.types||[]){const r=chart?.[moveType]?.[t]||'neutral';if(r==='inmune')return{immune:true,text:'INMUNE',cls:'a60'};if(r==='eficaz')n+=30;if(r==='ineficaz')n-=20;}if(!n)return{text:'',cls:''};const a=Math.abs(n),ar=n>0?'↑':'↓',count=n>0?(a>=90?3:a>=60?2:1):(a>=60?3:a>=40?2:1);return{text:ar.repeat(count),cls:count===3?'a60':count===2?'a40':'a20'};}
+function moveStab(m,u){return m?.definition?.category!=='status'&&u?.types?.includes(m?.definition?.type)}function targetKind(m){return m?.definition?.targeting||'single'}function activeByPosition(data,side,slot){return(side==='left'?data.leftActive:data.rightActive)?.find(u=>Number(u.activeSlot)===Number(slot))||null}
+function validTargetPositions(data,user,m){const kind=targetKind(m),own=user.side,enemy=own==='left'?'right':'left',out=[];for(const side of[enemy,own])for(const slot of[0,1]){const u=activeByPosition(data,side,slot);if(!u||u.hp<=0){out.push({side,slot,u:null,ok:false,empty:true});continue;}let ok=false;if(kind==='self')ok=side===own&&slot===user.activeSlot;else if(kind==='ally')ok=side===own&&slot!==user.activeSlot;else if(kind==='ally_team')ok=side===own;else if(kind==='enemy_team')ok=side===enemy;else if(kind==='all')ok=!(side===own&&slot===user.activeSlot);else if(kind==='single')ok=!(side===own&&slot===user.activeSlot);else if(kind==='all_active')ok=true;else if(kind==='enemy_direct')ok=side===enemy&&slot===(battle.mode==='doubles'?user.activeSlot:0);else if(kind==='enemy_inverse')ok=side===enemy&&slot===(battle.mode==='doubles'?1-user.activeSlot:0);out.push({side,slot,u,ok});}return out;}
+function streakPowerText(move,unit){
+  const d=move?.definition||{},base=Number(d.power)||0,c=d.streak;
+  if(!c?.enabled||!unit)return String(d.power??'—');
+  const mode=c.conditionMode==='use'?'use':d.multihit&&c.countUnit==='hit'?'streakHits':'hit',count=Number(unit.moveStreaks?.[move?.id]?.[mode]||0),minimum=Math.max(1,Number(c.minStreak)||1);
+  if(count<minimum)return String(d.power??'—');
+  const stacks=Math.min(count-minimum+1,Number(c.maxStacks)||999);
+  let bonus=stacks*(Number(c.perStack)||0);if(c.cap!==null&&c.cap!==undefined&&c.cap!=='')bonus=Math.sign(bonus)*Math.min(Math.abs(bonus),Math.max(0,Number(c.cap)));
+  if(c.valueMode==='percent'){const change=c.stacking==='multiplicative'?(Math.pow(Math.max(0,1+(Number(c.perStack)||0)/100),stacks)-1)*100:bonus;const capped=c.cap!==null&&c.cap!==undefined&&c.cap!==''?Math.sign(change)*Math.min(Math.abs(change),Math.max(0,Number(c.cap))):change;bonus=base*capped/100;}
+  const rounded=Math.round(bonus*100)/100;
+  return `${base}${rounded>=0?'+':''}${rounded}`;
+}
+function moveInfo(m,unit){const d=m?.definition||{};return`${esc(m?.description||'Sin descripción')}<br>Objetivo: ${esc(TARGET_NAMES[targetKind(m)]||targetKind(m))}<br>Pot. ${esc(d.multihit&&d.streak?.enabled?(d.power??'—'):streakPowerText(m,unit))} · Prec. ${Number(d.accuracy)===0?'Nunca falla':esc(d.accuracy??'—')+'%'} · Crít. ${esc(d.criticalChance??0)}% · Prio. ${esc(d.priority??0)} · CD ${esc(d.cooldown??0)}`;}
+function udAutofillLockedActions(data){
+ if(!data||!battle||battle.status!=='playing'||battle.phase!=='action'||battle.submitted||pendingLocalOrder||battleAnimating)return;
+ const p=pUnits(data),need=battle.mode==='doubles'?2:1;
+ for(let slot=0;slot<need;slot++){const u=p.playerActive.find(x=>Number(x.activeSlot)===slot);
+   if(u?.hp>0&&u.effects?.some(e=>e.id==='movement_locked')&&!actionDraft.some(a=>a.slot===slot))actionDraft.push({slot,idle:true});
+ }
+ const alive=p.playerActive.filter(u=>u.hp>0&&Number(u.activeSlot)<need);
+ if(alive.length&&alive.every(u=>actionDraft.some(a=>a.slot===Number(u.activeSlot)))){
+   pendingLocalOrder={actions:clone(actionDraft)};rememberOrder(pendingLocalOrder,battle.round);sendPendingOrder();
+ }
+}
+function nextActionSlot(data){const p=pUnits(data),need=battle.mode==='doubles'?2:1;for(let slot=0;slot<need;slot++){const u=p.playerActive.find(x=>Number(x.activeSlot)===slot);if(u?.hp>0&&!actionDraft.some(a=>a.slot===slot))return slot;}return null;}
+
+let udPendingItem=null;
+function udItemImage(id,rev=revision){const sid=catalog?.items?.[id]?.definition?.spriteId;return sid?'/api/item-sprites/'+encodeURIComponent(sid)+(rev?'?revision='+encodeURIComponent(rev):''):'';}
+function udItemChoices(){const used=battleLastData?.usedItems?.[playerSide()]||[],owned=battle?.state?.items?.[playerSide()]||[];return owned.filter(id=>catalog?.items?.[id]).map(id=>({id,item:catalog.items[id],used:used.includes(id),reserved:actionDraft.some(a=>a.item===id)}));}
+function udItemBlocked(){const slot=nextActionSlot(battleLastData),u=pUnits(battleLastData).playerActive.find(x=>Number(x.activeSlot)===slot);return !u||u.effects?.some(e=>e.id==='block_items');}
+function udOpenItemPicker(){const choices=udItemChoices();if(!choices.length)return;const modal=$('battleModal');$('battleModalTitle').textContent='Consumible';$('battleModalBody').innerHTML='<div class="ud-item-selection-list">'+choices.map(x=>{const img=udItemImage(x.id,battle?.revision);return`<button type="button" data-ud-item="${esc(x.id)}" ${x.used||x.reserved?'disabled':''} aria-pressed="${udPendingItem===x.id}">${img?`<img alt="" src="${img}">`:''}<strong>${esc(x.item.name||x.id)}</strong><small>${esc(x.item.description||'')}</small></button>`;}).join('')+'</div><button type="button" id="udDeselectItem">Deseleccionar consumible</button>';$('battleModalBody').querySelectorAll('[data-ud-item]:not(:disabled)').forEach(b=>b.onclick=()=>{udPendingItem=udPendingItem===b.dataset.udItem?null:b.dataset.udItem;modal.hidden=true;renderBattle(battleLastData,'');});$('udDeselectItem').onclick=()=>{udPendingItem=null;modal.hidden=true;renderBattle(battleLastData,'');};$('battleModalClose').hidden=false;modal.hidden=false;}
+async function udAnimateItemUsed(e){
+ const stage=$('battleStage'),img=udItemImage(e.itemId,battle?.revision||revision);if(!stage||!img)return;
+ const actor=stage.querySelector(`.battle-unit[data-side="${e.side}"][data-slot="${Number(e.slot)}"] .battle-sprite-window`);
+ if(!actor)return; // Never animate toward a hardcoded position.
+ const stageRect=stage.getBoundingClientRect(),target=actor.getBoundingClientRect(),size=Math.max(48,Math.min(132,stageRect.width*.18));
+ const start={x:stageRect.width*.5-size*.5,y:stageRect.height*.28-size*.5},end={x:(target.left+target.right)/2-stageRect.left-size*.5,y:(target.top+target.bottom)/2-stageRect.top-size*.5};
+ const element=document.createElement('img');element.src=img;element.alt='';element.className='ud-consume-flight';element.style.cssText=`position:absolute;z-index:140;pointer-events:none;image-rendering:pixelated;object-fit:contain;width:${size}px;height:${size}px;left:${start.x}px;top:${start.y}px`;
+ stage.append(element);
+ try{if(typeof element.animate==='function'){const animation=element.animate([{transform:'translate(0px,0px) scale(1)',opacity:0,offset:0},{transform:'translate(0px,0px) scale(1)',opacity:1,offset:.14},{transform:`translate(${end.x-start.x}px,${end.y-start.y}px) scale(.13)`,opacity:1,offset:.84},{transform:`translate(${end.x-start.x}px,${end.y-start.y}px) scale(.04)`,opacity:0,offset:1}],{duration:1050,easing:'ease-in-out',iterations:1});await animation.finished.catch(()=>{});}else await wait(1050);}finally{element.remove();}
+}
+
+function controlsHTML(data){if(!battle||battle.status!=='playing'||battle.phase!=='action'||battleAnimating)return'';const p=pUnits(data),slot=battle.submitted?null:nextActionSlot(data);if(slot===null){const has=!!pendingLocalOrder;return`<div class="battle-command-left"><span class="ud-action-spacer" aria-hidden="true"></span><button id="battleItem" disabled>Consumible</button><button id="battleCancelMove">Cancelar</button><button id="battleSwitch" disabled>Cambiar</button></div>`;}const u=p.playerActive.find(x=>Number(x.activeSlot)===slot),e=entity(u.id),ids=[...(e?.definition?.moveIds||[]),e?.definition?.uniqueMoveId].filter(Boolean);const buttons=ids.map(id=>{const m=move(id),d=m?.definition||{},cd=u.cooldowns?.[id]||0,af=battle.mode==='singles'&&d.category!=='status'?affinity(d.type,p.enemyActive[0]):{text:'',cls:''};return`<div class="ud-move-slot"><button class="battle-move ${battleInfoMode?'show-info':''}" data-move="${id}" ${cd>0?'disabled':''}><strong>${esc(m?.name||id)}${cd?`<span class="cooldown" title="${cd} turnos de espera">${cd}</span>`:''}${udUiOptions.showMoveAffinity!==false&&af.text?`<span class="affinity ${af.cls}">${af.text}</span>`:''}</strong><small>${udUiOptions.showMoveType===false?'':typeMark(d.type)}${udUiOptions.showMoveType!==false&&udUiOptions.showMoveCategory!==false?' · ':''}${udUiOptions.showMoveCategory===false?'':({physical:'Físico',special:'Especial',status:'Estado'}[d.category]||d.category)}${udUiOptions.showMoveStab!==false&&moveStab(m,u)?'<span class="stab">STAB</span>':''}</small></button><button type="button" class="ud-move-info" data-move-info="${esc(id)}" aria-label="Información de ${esc(m?.name||id)}" title="Ver información">i</button></div>`}).join('');return`<div class="battle-command-left"><span class="ud-action-spacer" aria-hidden="true"></span><button id="battleItem" ${(!udPendingItem&&(udItemBlocked()||!udItemChoices().some(x=>!x.used&&!x.reserved)))?'disabled':''}>Consumible</button><button id="battleSwitch">Cambiar</button>${actionDraft.length||pendingLocalOrder?'<button id="battleUndoAction">Cancelar</button>':'<button type="button" id="battleCatalog">Catálogo</button>'}</div><div class="battle-actions"><div class="battle-move-grid">${buttons}</div></div>`;}
+function updateCombatInfo(data){const name=(cat,id)=>id?(catalog?.[cat]?.[id]?.name||id):'Ninguno';$('udCombatInfo').innerHTML=`<div class="ud-combat-line ud-combat-round"><strong>Ronda ${battle?.round||1}</strong><span id="battleHudTimer" aria-live="off"></span></div><div class="ud-combat-line"><small>Campo</small><strong>${esc(name('fields',data.field))}</strong></div><div class="ud-combat-line"><small>Clima</small><strong>${esc(name('weathers',data.weather))}</strong></div><div class="ud-combat-line"><small>Escenario</small><strong>${esc(name('scenarios',data.scenario))}</strong></div>`;}
+
+// Smooth visual-only PS transitions even when a narration beat replaces the sprite DOM.
+const udPreviouslyShownHp=new Map();
+function udRestoreHpTransitions(root){
+  const visible=new Set();
+  root.querySelectorAll('.battle-unit[data-side][data-slot]').forEach(unit=>{
+    const key=[unit.dataset.side,unit.dataset.slot,unit.querySelector('.battle-nameplate strong span')?.textContent||''].join(':');
+    const fill=unit.querySelector('.battle-hp-fill');if(!fill)return;
+    const next=Math.max(0,Math.min(100,parseFloat(fill.style.width)||0));
+    const prior=udPreviouslyShownHp.get(key);visible.add(key);udPreviouslyShownHp.set(key,next);
+    if(prior!==undefined&&Math.abs(prior-next)>0.01){
+      fill.style.setProperty('transition','none','important');fill.style.width=prior+'%';
+      requestAnimationFrame(()=>{if(!fill.isConnected)return;fill.style.setProperty('transition','width 850ms ease-in-out','important');fill.style.width=next+'%';});
+    }
+  });
+  for(const key of udPreviouslyShownHp.keys())if(!visible.has(key))udPreviouslyShownHp.delete(key);
+}
+
+function renderBattle(data,message=''){if(!data)return;const sc=catalog?.scenarios?.[data.scenario]?.definition||{};window.udSound?.context('battle',{scenarioId:data.scenario,soundId:sc.soundId,scenarioVolume:Number(sc.soundVolume??100),revision:battle?.revision||revision});battleLastData=data;udAutofillLockedActions(data);const p=pUnits(data),units=[...p.enemyActive.map(u=>unitHTML(u,'enemy',u.activeSlot)),...p.playerActive.map(u=>unitHTML(u,'player',u.activeSlot))].join(''),controls=controlsHTML(data),waiting=!!pendingLocalOrder&&!battle?.submitted,narr=(!battleAnimating&&battle?.status==='playing'&&battle?.phase==='action')?'':`<div class="battle-message" id="battleMessage">${esc(message||(waiting?udText('battleWaiting','Acciones seleccionadas. Esperando al rival…'):battle.phase==='resolving'?'Resolviendo las acciones del turno…':battle.phase==='replacement'?udText('battleReplacement','Elegí reemplazo.'):battle.status==='finished'?udText('battleFinished','Batalla terminada.'):'Ronda '+battle.round))}</div>`;const weather=catalog?.weathers?.[data.weather]?.definition||{},field=catalog?.fields?.[data.field]?.definition||{};const rev=encodeURIComponent(battle?.revision||revision);const backgroundId=data.scenario?sc.imageId:udNeutralSceneId;const sceneLayer=backgroundId?`<div class="ud-scene-layer" style="background-image:url('/api/environment-visuals/scenarios/${encodeURIComponent(backgroundId)}?revision=${rev}')"></div>`:'';const weatherLayer=weather.imageId?`<div class="ud-weather-layer" style="background-image:url('/api/environment-visuals/weathers/${encodeURIComponent(weather.imageId)}?revision=${rev}');opacity:${Math.min(1,Math.max(0,Number(weather.visualOpacity??16)/100))}"></div>`:'';const fieldLayer=data.field&&/^#[a-f0-9]{6}$/i.test(field.visualColor||'')?`<div class="ud-field-layer" style="background:${field.visualColor}"></div>`:'';const envName=(cat,id)=>id?(catalog?.[cat]?.[id]?.name||id):'Ninguno',envHud=`<div class="ud-environment-hud"><span>Campo: ${esc(envName('fields',data.field))}</span><span>Clima: ${esc(envName('weathers',data.weather))}</span><span>Escenario: ${esc(envName('scenarios',data.scenario))}</span></div>`;$('battleStage').style.setProperty('--field-color',/^#[a-f0-9]{6}$/i.test(field.visualColor||'')&&data.field?field.visualColor:'#3b4148');window.UDBattleStability.replaceStage($('battleStage'),sceneLayer+fieldLayer+weatherLayer+units);udRestoreHpTransitions($('battleStage'));updateCombatInfo(data);$('battleCommandPanel').innerHTML=narr||controls;window.UDSprites?.mount($('battleStage'));wireTypeMarks($('battleStage'));window.UDTypeIcons?.mount($('battleStage'));$('roundLabel').textContent=`Ronda ${battle.round||1}`;udUpdateOnlineTimer();$('battleModeLabel').textContent=battle.mode==='doubles'?'Doubles':'Singles';wireControls();if(battle.phase==='replacement'&&!battleAnimating)openReplacementPicker();}
+function openTargetPicker(slot,moveId){const data=battleLastData,p=pUnits(data),user=p.playerActive.find(x=>Number(x.activeSlot)===slot),m=move(moveId),kind=targetKind(m),pos=validTargetPositions(data,user,m),title=$('battleModalTitle'),body=$('battleModalBody');title.textContent=TARGET_NAMES[kind]||'Seleccionar objetivo';body.innerHTML=`<p>Objetivo: <strong>${esc(TARGET_NAMES[kind]||kind)}</strong>${moveStab(m,user)?' <span class="stab">STAB</span>':''}</p><div class="target-grid ${kind==='single'?'selectable-target':'group-target'}">${pos.map(x=>{if(x.empty)return'<span class="target-card ud-target-empty" aria-hidden="true"></span>';const af=x.ok&&m.definition?.category!=='status'?affinity(m.definition.type,x.u):{text:'',cls:''};return`<button class="target-card ${x.ok?'valid':'invalid'}" data-target="${x.side}:${x.slot}" ${x.ok?'':'disabled'}><strong>${esc(x.u.name)}</strong><br><small>${x.side===p.playerSide?'Aliado':'Rival'} · posición ${x.slot+1}</small>${udUiOptions.showMoveAffinity!==false&&af.text?`<span class="affinity ${af.cls}">${af.text}</span>`:''}</button>`}).join('')}</div>${kind==='single'?'':'<button id="confirmGroupTarget" class="primary">Confirmar</button>'}`;const finish=target=>{const act={slot,move:moveId,...(target?{target}:{})};maybeSwitchChoice(act,m,user);};if(kind==='single')body.querySelectorAll('.target-card.valid').forEach(b=>b.onclick=()=>{const[s,sl]=b.dataset.target.split(':');finish({side:s,slot:Number(sl)});});else $('confirmGroupTarget').onclick=()=>finish(null);$('battleModal').hidden=false;}
+function moveHasManualSelfSwitch(m){return(m?.definition?.rules||[]).some(r=>r.action?.type==='switch_character'&&r.action?.switchMode==='manual'&&r.target==='self')}
+function maybeSwitchChoice(act,m,user){$('battleModal').dataset.udPendingSwitchChoice='';if(!moveHasManualSelfSwitch(m)){commitAction(act);return;}const p=pUnits(battleLastData),active=battleLastData[playerSide()+'ActiveIndexes'],choices=p.playerTeam.map((u,i)=>({u,i})).filter(x=>x.u.hp>0&&!active.includes(x.i));$('battleModal').dataset.udPendingSwitchChoice='true';$('battleModalTitle').textContent='Elegí quién entrará si se activa el cambio';$('battleModalBody').innerHTML=udRosterCards(p,active,[],act.slot);$('battleModalBody').querySelectorAll('.ud-team-pick:not(:disabled)').forEach(b=>b.onclick=()=>{act.switchChoice={side:playerSide(),slot:act.slot,teamIndex:Number(b.dataset.i)};commitAction(act);});if(!choices.length){commitAction(act);return;}$('battleModalClose').hidden=false;$('battleModal').hidden=false;udMountRoster();}
+function commitAction(act){if(act.switch!==undefined)udPendingItem=null;else if(udPendingItem)act.item=udPendingItem;udPendingItem=null;$('battleModal').dataset.udPendingSwitchChoice='';actionDraft=actionDraft.filter(a=>a.slot!==act.slot);actionDraft.push(act);$('battleModal').hidden=true;const need=battle.mode==='doubles'?2:1;if(actionDraft.length>=need){pendingLocalOrder={actions:clone(actionDraft)};rememberOrder(pendingLocalOrder,battle.round);sendPendingOrder();}renderBattle(battleLastData,'');}
+function udRosterCards(p,active,selected,slot){return window.UDBattleVisuals.roster(p.playerTeam,active,selected,slot,{spriteUrl:id=>spriteUrl(id,battle?.revision),idleGifUrl:id=>udIdleGif(id,'front',battle?.revision),typeMark,esc});}
+function udMountRoster(){const root=$('battleModalBody');window.UDBattleVisuals.mount(root);wireTypeMarks(root);}
+function openSwitchPicker(){const p=pUnits(battleLastData),slot=nextActionSlot(battleLastData),active=battleLastData[playerSide()+'ActiveIndexes'],chosen=actionDraft.map(a=>a.switch).filter(Number.isInteger);$('battleModalTitle').textContent='Cambiar personaje';$('battleModalBody').innerHTML=udRosterCards(p,active,chosen,slot);$('battleModalBody').querySelectorAll('.ud-team-pick:not(:disabled)').forEach(b=>b.onclick=()=>commitAction({slot,switch:Number(b.dataset.i)}));$('battleModalClose').hidden=false;$('battleModal').hidden=false;udMountRoster();}
+function udCancelBattleSelection(){udPendingItem=null;if(battle?.submitted||pendingLocalOrder){send({type:'cancel_selection'});return;}actionDraft=[];clearRememberedOrder();renderBattle(battleLastData,'');}
+function wireControls(){if($('battleMoveInfo'))$('battleMoveInfo').textContent=udText('battleMoveInfoLabel','Info');if($('battleSwitch'))$('battleSwitch').textContent=udText('battleSwitchActionLabel','Cambiar');document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const slot=nextActionSlot(battleLastData),m=move(b.dataset.move);if(battle.mode==='doubles')openTargetPicker(slot,b.dataset.move);else{const user=pUnits(battleLastData).playerActive.find(x=>Number(x.activeSlot)===Number(slot)),kind=targetKind(m);if(!user||!m){$('roundLabel').textContent='Personaje o movimiento no disponible. Volvé a seleccionar.';return;}let target=null;if(kind==='single')target={side:pUnits(battleLastData).enemySide,slot:0};maybeSwitchChoice({slot,move:b.dataset.move,...(target?{target}:{})},m,user);}});document.querySelectorAll('[data-move-info]').forEach(b=>b.onclick=()=>{const m=move(b.dataset.moveInfo);if(!m)return;const slot=nextActionSlot(battleLastData),u=pUnits(battleLastData).playerActive.find(x=>Number(x.activeSlot)===Number(slot));$('battleModalTitle').textContent=m.name||b.dataset.moveInfo;$('battleModalBody').innerHTML='<div class="environment-card">'+moveInfo(m,u)+'</div>';$('battleModalClose').hidden=false;$('battleModal').hidden=false;});$('battleItem')?.addEventListener('click',udOpenItemPicker);$('battleSwitch')?.addEventListener('click',()=>{udPendingItem=null;openSwitchPicker();});$('battleCatalog')?.addEventListener('click',()=>udOpenEmbed('catalog'));$('battleUndoAction')?.addEventListener('click',udCancelBattleSelection);$('battleCancelMove')?.addEventListener('click',udCancelBattleSelection);}
+function openReplacementPicker(){if(battle.replacementSubmitted)return;$('battleModalClose').hidden=true;const side=playerSide(),required=battle.state.needsReplacement?.[side]||[];if(!required.length)return;const p=pUnits(battle.state),active=battle.state[side+'ActiveIndexes'],selected=[];$('battleModalTitle').textContent='Elegí quién entra';const draw=()=>{$('battleModalBody').innerHTML=required.slice(selected.length,selected.length+1).map(slot=>`<div class="environment-card"><strong>Posición ${slot+1}</strong>${udRosterCards(p,active,selected.map(s=>s.teamIndex),slot)}</div>`).join('');$('battleModalBody').querySelectorAll('.ud-team-pick:not(:disabled)').forEach(b=>b.onclick=()=>{selected.push({slot:Number(b.dataset.slot),teamIndex:Number(b.dataset.i)});if(selected.length===required.length){send({type:'replacement',choices:selected});$('battleModal').hidden=true;}else draw();});udMountRoster();};draw();$('battleModal').hidden=false;}
+function battleIdentity(raw){const t=String(raw||'');if(t.startsWith('@@L@@'))return{side:'left',name:t.slice(5)};if(t.startsWith('@@R@@'))return{side:'right',name:t.slice(5)};return{side:'',name:t}}function formatLine(line){const original=String(line||'');const itemValues=Object.values(catalog?.items||{});const isItemUse=itemValues.some(item=>original.endsWith(' consumió '+item.name+'.'));let out=original,p=pUnits(battleDisplayData||battleLastData||{});for(const [side,mark,key]of[['left','@@L@@','leftTeam'],['right','@@R@@','rightTeam']])for(const u of (battleLastData?.[key]||[]).slice().sort((a,b)=>(b.name||'').length-(a.name||'').length))out=out.split(mark+u.name).join(side===p.playerSide?u.name:u.name+' (oponente)');return window.udNarratorFormat?.(out.replaceAll('@@L@@','').replaceAll('@@R@@',''),window.udNarratorRules)||out.replaceAll('@@L@@','').replaceAll('@@R@@','')}
+function findUnitByIdentity(id){const all=[...(battleDisplayData?.leftActive||[]),...(battleDisplayData?.rightActive||[])],p=battleIdentity(id);return all.find(u=>(!p.side||u.side===p.side)&&u.name===p.name)}function hpDom(u){const root=document.querySelector(`.battle-unit[data-side="${u.side}"][data-slot="${u.activeSlot}"]`);if(!root)return;const pct=Math.max(0,u.hp/u.maxHp*100),bar=root.querySelector('.battle-hp-fill');bar.style.width=pct+'%';bar.style.background=`hsl(${Math.min(120,pct*1.2)} 85% 40%)`;root.querySelector('.battle-hp-text').textContent=`${u.hp} / ${u.maxHp} PS`}
+function applyVisualLine(line){let m=line.match(/^(.+?) (?:recibe|recibió) (\d+) de daño/);if(m){const u=findUnitByIdentity(m[1]);if(u){u.hp=Math.max(0,u.hp-Number(m[2]));hpDom(u)}return}m=line.match(/^(.+?) recupera (\d+) PS/);if(m){const u=findUnitByIdentity(m[1]);if(u){u.hp=Math.min(u.maxHp,u.hp+Number(m[2]));hpDom(u)}}}
+function refreshOpenEffectsModal(){if($('battleModal').hidden||!['player','enemy'].includes(battleModalKind))return;openModal(battleModalKind)}
+const udStatusBeats=[];function applyVisualEvent(e,msg=''){if(!battleDisplayData)return [];if(e?.type==='environment'){for(const k of ['weather','field','scenario','weatherTurns','fieldTurns','scenarioTurns'])if(e[k]!==undefined)battleDisplayData[k]=e[k];return [];}if(!e?.unit)return [];const key=e.side==='left'?'leftActive':'rightActive',arr=battleDisplayData[key]||[],i=arr.findIndex(u=>Number(u.activeSlot)===Number(e.slot));const before=i>=0?clone(arr[i]):null;if(before&&before.teamIndex===e.unit.teamIndex&&before.status?.id!==e.unit.status?.id)udStatusBeats.push({side:e.side,slot:e.slot});if(before&&before.teamIndex===e.unit.teamIndex&&before.hp>0&&e.unit.hp<=0)udKoTransitions.add(udKoKey(e.unit));if(i>=0)arr[i]=clone(e.unit);else arr.push(clone(e.unit));return e.type==='switch'||(before&&before.teamIndex!==e.unit.teamIndex)?[]:udStatDelta(before,e.unit,e.slot);}
+
+// Effects follow each narrated impact, not just the move-use headline.
+let udLastMoveVisual=null;
+function udFindFxUnit(ref){if(!ref)return null;return document.querySelector(`.battle-unit[data-side="${ref.side}"][data-slot="${ref.slot}"]`)}
+function udActorFxRef(name){const u=findUnitByIdentity(name);return u?{side:u.side,slot:u.activeSlot}:null;}
+function udCinematicScale(){const normal=Math.max(.35,speedFactor()/1.2);return typeof udPlaybackDeadline==='number'&&udPlaybackDeadline?Math.max(.08,Math.min(normal,(udPlaybackDeadline-Date.now()-200)/2200)):normal;}
+async function udPlaySpriteFx(ref,kind){
+  if(kind==='special')return window.UDBattleVisuals.circles(ref,udCinematicScale());
+  if(kind==='special-hit')return window.UDBattleVisuals.recoil(ref,udCinematicScale());
+  if(kind==='dodge')return window.UDBattleVisuals.dodge(ref,udCinematicScale());
+  const node=udFindFxUnit(ref);if(!node)return;
+  const css='ud-fx-'+kind;
+  node.classList.remove('ud-fx-physical','ud-fx-special','ud-fx-special-hit','ud-fx-recoil','ud-fx-dodge','ud-fx-status');
+  void node.offsetWidth;node.classList.add(css);
+  await wait(({recoil:440,dodge:540,status:1520})[kind]||600);
+  node.classList.remove(css);
+}
+function udReadImpact(line){
+ const damage=String(line).match(/^(.+?) (?:recibe|recibió) \d+ de daño(?: \(golpe \d+\))?\./);
+ if(damage)return{kind:'hit',name:damage[1]};
+ const dodged=String(line).match(/^(.+?) esquivó el ataque de (.+?)\./);
+ if(dodged)return{kind:'miss',name:dodged[1],attacker:dodged[2]};
+ const miss=String(line).match(/^(.+?) falló contra (.+?)\./);
+ if(miss)return{kind:'miss',name:miss[2],attacker:miss[1]};
+ return null;
+}
+async function udAnimateImpact(line){const impact=udReadImpact(line),move=udLastMoveVisual;if(!impact||!move||move.category==='status')return;
+ if(impact.attacker&&impact.attacker!==move.attacker)return;
+ const target=udActorFxRef(impact.name);
+ if(move.category==='physical'){
+   if(move.noTravel){if(target)await udPlaySpriteFx(target,impact.kind==='hit'?'recoil':'dodge');}
+   else await window.UDBattleVisuals.travel(move.actor,move.targets||[],target,udCinematicScale(),impact.kind!=='hit');
+   if(impact.kind==='miss'&&target)await udPlaySpriteFx(target,'dodge');
+ }else if(move.category==='special'&&target){
+   await udPlaySpriteFx(target,impact.kind==='hit'?'special-hit':'dodge');
+ }
+}
+async function udAnimateOtherStatusTargets(events){const move=udLastMoveVisual;if(move?.category!=='status'||!move.targets?.length)return;
+ const affected=[];for(const e of events){if(!e?.unit||e.type==='move_targets')continue;const ref={side:e.side,slot:Number(e.slot)};
+ if(ref.side===move.actor?.side&&ref.slot===move.actor?.slot)continue;
+ if(!move.targets.some(t=>t.side===ref.side&&Number(t.slot)===ref.slot))continue;
+ const key=ref.side+':'+ref.slot;if(move.statusShown.has(key))continue;move.statusShown.add(key);affected.push(ref);}
+ if(affected.length)await Promise.all(affected.map(t=>udPlaySpriteFx(t,'status')));
+}
+
+// Cada mensaje tiene su propio bloque de 2,5 s en x1, contando efectos y animaciones.
+// En salas se mantiene la reserva del temporizador del servidor para no impedir al jugador actuar.
+async function udNarrationDwell(start){const desired=2500*speedFactor()/1.2;const available=udPlaybackDeadline?Math.max(0,udPlaybackDeadline-Date.now()):Infinity;await sleep(Math.min(Math.max(0,desired-(Date.now()-start)),available));}
+async function animateLogLines(lines,finalData,visual=[]){
+  // The server clock starts when the round resolves, not after browser playback.
+  // Keep narration, but reserve time to choose replacements/actions before timeout.
+  const serverDeadline=Number(battle?.replacementDeadline||battle?.selectionDeadline)||0;
+  const playbackLimit=Math.max(18000,Math.min(150000,lines.length*2500*speedFactor()/1.2+3500));
+  udPlaybackDeadline=Date.now()+Math.max(0,Math.min(playbackLimit,serverDeadline?serverDeadline-Date.now()-8500:playbackLimit));
+  battleAnimating=true;renderBattle(battleDisplayData,'');const by=new Map();for(const e of visual){const i=Number(e.localIndex);if(!by.has(i))by.set(i,[]);by.get(i).push(e)}for(let i=0;i<lines.length;i++){
+ const udBatch=[i],udGroup=udLineStatType(lines[i]),udActors=new Set([udLineStatActor(lines[i])]);
+ if(udGroup)while(i+1<lines.length&&udLineStatType(lines[i+1])===udGroup&&!udActors.has(udLineStatActor(lines[i+1]))){udActors.add(udLineStatActor(lines[i+1]));udBatch.push(++i);}
+ const line=lines[i],use=line.match(/^(.+?) usó (.+?)\.$/),udHeadlineAt=Date.now();let msg=$('battleMessage');if(!msg){msg=document.createElement('div');msg.id='battleMessage';msg.className='battle-message';$('battleCommandPanel').append(msg)}msg.textContent=udBatch.map(k=>formatLine(lines[k])).join(" · ");for(const k of udBatch.slice(0,-1))displayedBattleLog.push(lines[k]);displayedBattleLog.push(line);if(battleModalKind==='log'&&!$('battleModal').hidden){const b=$('battleModalBody'),atBottom=b.scrollTop+b.clientHeight>=b.scrollHeight-35;b.innerHTML=logBody();if(atBottom)b.scrollTop=b.scrollHeight;}const extraEvent=(by.get(i)||[]).find(e=>e.type==='secondary_attack');
+ if(extraEvent){const actor={side:extraEvent.side,slot:Number(extraEvent.slot)},attacker=extraEvent.attackerName||'',cat=extraEvent.category||'physical';udLastMoveVisual={category:cat,attacker,actor,targets:extraEvent.targets||[],noTravel:extraEvent.animate===false,statusShown:new Set()};if(extraEvent.animate&&cat==='special')await udPlaySpriteFx(actor,'special');}
+ if(udReadImpact(line)?.kind==='hit')await udAnimateImpact(line);udStatusBeats.length=0;const udChanges=[],beatEvents=udBatch.flatMap(k=>by.get(k)||[]),koBefore=new Set(udKoTransitions);for(const e of beatEvents){const c=applyVisualEvent(e,msg.textContent);if(c?.length)udChanges.push(...c);}udChanges.length=0;for(const k of udBatch){const notice=window.UDBattleStability.parseStatNotice(lines[k],findUnitByIdentity);if(notice)udChanges.push(notice);}if(beatEvents.length||udChanges.length){renderBattle(battleDisplayData,msg.textContent);msg=$('battleMessage')||msg;refreshOpenEffectsModal();for(const e of beatEvents.filter(e=>e.type==='item_use'))await udAnimateItemUsed(e);for(const e of beatEvents.filter(e=>e.type==='switch')){window.udSound?.effect('portal-in');document.querySelector(`.battle-unit[data-side="${e.side}"][data-slot="${e.slot}"]`)?.classList.add('ud-portal-arrive');}}if([...udKoTransitions].some(k=>!koBefore.has(k)))await wait(1000);if(udStatusBeats.length&&udLastMoveVisual?.category!=='status'){window.udSound?.effect('status');for(const change of udStatusBeats)document.querySelector(`.battle-unit[data-side="${change.side}"][data-slot="${change.slot}"]`)?.classList.add('anim-status');}if(udChanges.length)await udAnimateStatGroups(udChanges,msg.textContent);if(use){
+   const actor=udActorFxRef(use[1]),m=Object.values(catalog.moves||{}).find(x=>x.name===use[2]),cat=m?.definition?.category||'status';
+   const targetEvent=(by.get(i)||[]).find(e=>e.type==='move_targets');
+   udLastMoveVisual={category:cat,attacker:use[1],actor,targets:targetEvent?.targets||[],statusShown:new Set()};
+   window.udSound?.effect(cat);
+   if(cat==='special')await udPlaySpriteFx(actor,'special');
+   if(cat==='status')await udPlaySpriteFx(actor,'status');
+   // El título del movimiento es una línea independiente y no comparte duración
+   // con «Es fuerte/débil», incluso cuando no hay animación visible.
+   if(cat==='physical')await wait(360);
+   await udNarrationDwell(udHeadlineAt);
+   continue;
+ }
+ if(udReadImpact(line)?.kind!=='hit')await udAnimateImpact(line);
+ await udAnimateOtherStatusTargets(beatEvents);
+ if(udChanges.length){await udNarrationDwell(udHeadlineAt);continue;}if(/(?:se debilita|fuera de combate|se retira|abandona el combate)/i.test(line)){const who=line.split(/ se debilita| fuera de combate| se retira| abandona el combate/i)[0];const u=findUnitByIdentity(who);if(u){const el=document.querySelector(`.battle-unit[data-side="${u.side}"][data-slot="${u.activeSlot}"]`);el?.classList.add('ud-portal-leave');window.udSound?.effect('portal-out');}}if(!beatEvents.some(e=>e.unit&&/ (?:recibe|recibió) \d+ de daño| recupera \d+ PS/.test(line)))applyVisualLine(line);if(!udChanges.length)udPlayStatFx([],line);await udNarrationDwell(udHeadlineAt)}battleDisplayData=clone(finalData);battleLastData=battleDisplayData;battleAnimating=false;udKoTransitions.clear();udPlaybackDeadline=0;actionDraft=[];pendingLocalOrder=null;renderBattle(battleDisplayData,'');}
+function statusEffectText(statusId){const st=catalog?.statuses?.[statusId];if(!st)return'Estado no encontrado.';const names={attack:'Ataque',specialAttack:'Ataque especial',defense:'Defensa',specialDefense:'Defensa especial',speed:'Velocidad',accuracy:'Precisión',evasion:'Evasión',criticalChance:'Probabilidad de crítico'};return(st.definition?.rules||[]).map(r=>{const a=r.action||{};if(a.type==='damage')return`−${a.value}% PS`;if(a.type==='heal')return`+${a.value}% PS`;if(a.type==='stat_change')return`${Number(a.value)>0?'+':''}${a.value} ${names[a.stat]||a.stat}`;return`${a.type}${a.value!==''&&a.value!=null?' · '+a.value:''}`}).join('\n')||'Sin efectos configurados.'}
+function statBreakdown(u,stat){const names={attack:'Ataque',specialAttack:'Ataque especial',defense:'Defensa',specialDefense:'Defensa especial',speed:'Velocidad',accuracy:'Precisión',evasion:'Evasión',criticalChance:'Probabilidad de crítico'},rows=[];for(const x of u?.statSources||[])if(x.stat===stat&&Number(x.value))rows.push(`${Number(x.value)>0?'+':''}${x.value} · ${x.sourceName||x.sourceKind||'Efecto'} · ${x.sourceActor||'origen no identificado'}`);const combined=(u?.stages?.[stat]||0)+(u?.environmentStages?.[stat]||0)+(u?.statusStages?.[stat]||0)+(u?.passiveStages?.[stat]||0);const formula=['attack','defense','specialAttack','specialDefense','speed'].includes(stat)?`Niveles efectivos: ${Math.max(-10,Math.min(10,combined))}. Los positivos aportan +15 % por nivel y los negativos −5 % por nivel.`:stat==='accuracy'||stat==='evasion'?`Precisión final = precisión del movimiento × (1 − 0.05 × (evasión del defensor − precisión del atacante)); mínimo 10 %, salvo movimiento infalible (0 %).`: 'Probabilidad de crítico: cambios relativos de ±5 % por nivel (base 0 % despierta con +1).';return`<h3>${names[stat]||stat}</h3><p>${esc(formula)}</p>${rows.map(x=>`<div class="environment-effect">${esc(x)}</div>`).join('')||'<p>Sin fuentes registradas.</p>'}`}
+function effectRows(u){if(!u)return'<p>Sin personaje.</p>';const names={attack:'Ataque',specialAttack:'Ataque especial',defense:'Defensa',specialDefense:'Defensa especial',speed:'Velocidad',accuracy:'Precisión',evasion:'Evasión',criticalChance:'Crítico'},core=['attack','defense','specialAttack','specialDefense','speed'];let a=[];if(u.baseStats&&u.currentStats)a.push(`<div class="stat-comparison"><strong>Stats base → actuales</strong>${core.map(k=>`<div>${names[k]}: ${u.baseStats[k]} → <b>${u.currentStats[k]}</b></div>`).join('')}</div>`);if(u.status)a.push(`<button class="effect-chip battle-effect-detail" data-status="${esc(u.status.id)}" data-side="${u.side}" data-team="${u.teamIndex}">${esc(catalog.statuses?.[u.status.id]?.name||u.status.id)}</button>`);for(const k of Object.keys(names)){const v=(u.stages?.[k]||0)+(u.environmentStages?.[k]||0)+(u.statusStages?.[k]||0)+(u.passiveStages?.[k]||0);if(v||(k==='criticalChance'&&u.environmentCrit))a.push(`<button class="effect-chip battle-effect-detail" data-stat="${k}" data-side="${u.side}" data-team="${u.teamIndex}">${names[k]} ${v>0?'+':''}${v}${k==='criticalChance'&&u.environmentCrit?` · Entorno ${Number(u.environmentCrit)>0?'+':''}${u.environmentCrit}%`:''}</button>`)}for(const e of u.effects||[])a.push(`<span class="effect-chip">${esc(e.id)}${e.turns?' · '+e.turns+' r.':''}</span>`);return a.join('')||'<p>Sin efectos.</p>'}
+function environmentEffectText(e){const names={damage_percent:'Daño',heal_percent:'Curación',stat_change:'Cambio de stat',critical_change:'Cambio de crítico',remove_status:'Elimina estado',block_status:'Bloquea estados',cooldown_change:'Modifica cooldowns',cooldown_on_use:'Cooldown al usar',immunity:'Inmunidad'};let p=[names[e.type]||e.type];if(e.value!==undefined&&e.value!==null)p.push(String(e.value));if(e.timing)p.push(e.timing);if(e.chance!==undefined)p.push(`Prob. ${e.chance}%`);return p.join(' · ')}
+function environmentBody(){return[['Clima','weather','weathers','weatherTurns'],['Campo','field','fields','fieldTurns'],['Escenario','scenario','scenarios','scenarioTurns']].map(([l,k,c,t])=>{const id=battleLastData?.[k],e=catalog?.[c]?.[id],description=e?.description||'Sin descripción.';return`<div class="environment-card"><h4>${l}: ${esc(e?.name||'Ninguno')}</h4>${id?`<p>${battleLastData[t]} rondas restantes</p><p>${esc(description)}</p>`:''}</div>`}).join('')}
+function typeTableBody(){const types=Object.keys(TYPE_NAMES);return`<div class="type-legend"><span><b class="a20">↑ daño infligido: +30 %</b> / ↓ daño infligido: −20 %</span><span><b class="a40">↑↑ +60 %, ↓↓ −40 %</b></span><span><b class="a60">↑↑↑ +90 %, ↓↓↓ −60 %</span><span><b class="a60">INMUNE</b> inmunidad de tipo</span><span><b class="stab">STAB</b> el tipo del movimiento coincide con el usuario</span></div><div class="type-table-wrap"><table class="type-mini"><tr><th>ATQ ↓ / DEF →</th>${types.map(t=>`<th title="${TYPE_NAMES[t]}">${typeMark(t,true)}</th>`).join('')}</tr>${types.map(a=>`<tr><th>${typeMark(a,true)}</th>${types.map(d=>{const r=chart?.[a]?.[d]||'neutral';return`<td>${r==='eficaz'?'+30':r==='ineficaz'?'−20':r==='inmune'?'IMM':'·'}</td>`}).join('')}</tr>`).join('')}</table></div>`}
+function logBody(){let out='',open=false;for(const l of displayedBattleLog){if(l.startsWith('— Ronda ')){if(open)out+='</div>';out+=`<div class="battle-log-round"><strong>${esc(formatLine(l))}</strong>`;open=true}else out+=`<div>${esc(formatLine(l))}</div>`}return out+(open?'</div>':'')}
+function openModal(kind){$('battleModalClose').hidden=false;battleModalKind=kind;const p=pUnits(battleLastData),title=$('battleModalTitle'),body=$('battleModalBody');if(kind==='player'){title.textContent='Efectos · equipo aliado';body.innerHTML=p.playerActive.map(u=>`<div class="environment-card"><h4>${esc(u.name)}</h4>${effectRows(u)}</div>`).join('')}else if(kind==='enemy'){title.textContent='Efectos · equipo rival';body.innerHTML=p.enemyActive.map(u=>`<div class="environment-card"><h4>${esc(u.name)}</h4>${effectRows(u)}</div>`).join('')}else if(kind==='environment'){title.textContent='Campo · Clima · Escenario';body.innerHTML=environmentBody()}else if(kind==='types'){title.textContent='Tabla de tipos';body.innerHTML=typeTableBody()}else{title.textContent='Battle log';body.innerHTML=logBody()}wireTypeMarks(body);body.querySelectorAll('.battle-effect-detail').forEach(b=>b.onclick=()=>{const side=b.dataset.side,team=Number(b.dataset.team),u=(side==='left'?battleLastData.leftTeam:battleLastData.rightTeam)?.[team];if(b.dataset.status){title.textContent=catalog.statuses?.[b.dataset.status]?.name||b.dataset.status;body.innerHTML='<pre style="white-space:pre-wrap">'+esc(statusEffectText(b.dataset.status))+'</pre>'}else if(b.dataset.stat){title.textContent='Desglose · '+u.name;body.innerHTML=statBreakdown(u,b.dataset.stat)}});$('battleModal').hidden=false}
+document.querySelectorAll('[data-battle-modal]').forEach(b=>b.onclick=()=>openModal(b.dataset.battleModal));function udCloseBattleChoice(){
+  const modal=$('battleModal');
+  if(battle?.phase==='replacement'||modal.dataset.replacing==='true')return;
+  const wasSwitch=modal.dataset.udPendingSwitchChoice==='true';
+  modal.hidden=true;modal.dataset.udPendingSwitchChoice='';
+  if(wasSwitch&&battle?.phase==='action'&&!battle.submitted){
+    renderBattle(battleLastData,'');
+    $('roundLabel').textContent='Movimiento no confirmado: elegí una acción o seleccioná el relevo.';
+  }
+ }
+ $('battleModalClose').onclick=udCloseBattleChoice;
+ $('battleModal').onclick=e=>{if(e.target.id==='battleModal')udCloseBattleChoice();};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{battleSpeed=b.dataset.speed;document.documentElement.style.setProperty('--ud-speed-multiplier',String(speedFactor()));document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});$('surrender').onclick=()=>{if(confirm('¿Rendirse de esta batalla?'))send({type:'surrender'})};
+async function receiveBattle(m){const prevRound=battle?.round,prevPhase=battle?.phase;battle=m.battle;if(!battle)return;if(prevRound!==undefined&&(Number(prevRound)!==Number(battle.round)||battle.phase==='finished'||battle.phase==='replacement')){udPendingItem=null;pendingLocalOrder=null;actionDraft=[];clearRememberedOrder();}if($('battleView').classList.contains('hidden'))window.UDLoadingScreen?.begin('Entrando al combate…');if(battle.revision!==revision)await loadCatalog(battle.revision);$('lobby').classList.add('hidden');$('battleView').classList.remove('hidden');if(!battleDisplayData){battleDisplayData=clone(battle.state);battleLastData=battleDisplayData;displayedBattleLog=[...(battle.recentLog||[])];renderBattle(battleDisplayData,'Comienza la batalla.')}window.UDLoadingScreen?.finish();const start=Number(m.logStart||0),events=(m.visualEvents||[]).map(e=>({...e,localIndex:Number(e.logIndex)-start}));if((m.logs||[]).length)await animateLogLines(m.logs,battle.state,events);else{battleDisplayData=clone(battle.state);battleLastData=battleDisplayData;renderBattle(battleDisplayData,'')}if(battle.status==='finished'){const won=battle.winner===role,msg=battle.winner===null?(battle.finishReason==='double_ko'?'¡Empate! Ambos equipos quedaron fuera de combate.':'La partida terminó en empate.'):(battle.finishReason==='surrender'?(won?'El rival se rindió.':'Te rendiste.'):(won?'¡Ganaste la batalla!':'Perdiste la batalla.'));renderBattle(battleDisplayData,msg);await wait(1800);send({type:'return_lobby'});}else if(battle.phase==='replacement')openReplacementPicker();else if(m.type==='battle_sync'&&battle.phase==='action'&&!battle.submitted)sendPendingOrder();}
+let battleReceiveQueue=Promise.resolve();function handle(m){if(m.type==='welcome'){role=m.role;controller=!!m.controller;if(m.session)localStorage.setItem(sessionKey(m.code),m.session);localStorage.setItem('ud-alpha-last-room',m.code);$('roomCode').textContent=m.code;return}if(m.type==='left_room'){udBackToHome();return}if(m.type==='notice'){$('roomStatus').textContent=m.message;return}if(m.type==='selection_cancelled'){if(battle){battle.submitted=false;actionDraft=[];pendingLocalOrder=null;clearRememberedOrder();renderBattle(battleDisplayData,'');}return}if(m.type==='session_observer'){controller=false;$('roomStatus').textContent=m.message;return}if(m.type==='room'){room=m.room;renderRoom();return}if(m.type==='error'){window.UDLoadingScreen?.cancel();if(!battle?.submitted){pendingLocalOrder=null;actionDraft=[];clearRememberedOrder();}if(battle?.status==='playing'){if(!battle.submitted)battle.submitted=false;renderBattle(battleDisplayData,m.message);$('roundLabel').textContent=m.message;}else $('roomStatus').textContent=m.message;return}if(m.type==='battle_selection'){return}if(m.type==='order_accepted'){if(battle&&(!m.round||Number(m.round)===Number(battle.round))){battle.submitted=true;clearRememberedOrder();renderBattle(battleDisplayData,'Esperando al rival…');}return}if(m.type==='battle_replacement_waiting')return;if(['battle_start','battle_round','battle_replacement','battle_result','battle_sync','battle_retry'].includes(m.type)){battleReceiveQueue=battleReceiveQueue.then(()=>receiveBattle(m)).catch(e=>{console.error('Error mostrando combate:',e);window.UDLoadingScreen?.cancel();battleAnimating=false;udPlaybackDeadline=0;});return}if(m.type==='battle_return_lobby'){window.UDLoadingScreen?.begin('Volviendo a la sala…');clearRememberedOrder();battle=null;battleLastData=battleDisplayData=null;displayedBattleLog=[];actionDraft=[];pendingLocalOrder=null;$('battleView').classList.add('hidden');$('lobby').classList.remove('hidden');window.udSound?.context('lobby',{revision});window.UDLoadingScreen?.finish();return}}
+// Alpha 0.6 - Main menu stays mounted, so the URL and active soundtrack are preserved.
+function udOpenEmbed(kind){const training=kind==='practice'||kind==='tutorial',frame=$('udEmbeddedFrame');$('udEmbeddedTitle').textContent=kind==='tutorial'?'Tutorial interactivo':training?'Entrenamiento':'Catálogo';$('udEmbeddedOverlay').hidden=false;if(training){window.udSound?.pause?.();window.UDLoadingScreen?.begin(kind==='tutorial'?'Cargando tutorial…':'Cargando entrenamiento…');frame.addEventListener('load',()=>window.UDLoadingScreen?.finish(),{once:true});}frame.src=kind==='tutorial'?'/practice.html?guided=1':training?'/practice.html':'/catalog.html'+(!$('battleView').classList.contains('hidden')?'?battle=1':'');}
+function udCloseEmbed(){if(window.udMandatoryTutorial)return;const wasTraining=$('udEmbeddedFrame').getAttribute('src')?.startsWith('/practice');if(wasTraining)window.UDLoadingScreen?.begin('Volviendo al menú…');$('udEmbeddedFrame').removeAttribute('src');$('udEmbeddedOverlay').hidden=true;if(wasTraining){window.UDLoadingScreen?.finish();window.udSound?.resume?.();}}
+$('udEmbeddedClose').onclick=udCloseEmbed;window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='ud-close-embedded')udCloseEmbed();});
+$('udHomeCatalog').onclick=()=>udOpenEmbed('catalog');$('udHomePractice').onclick=()=>udOpenEmbed('practice');
+
+let udTeamsKey='ud-alpha06-named-teams',udSelectedKey='ud-alpha06-selected-team',udAccountTeamId=null,udTeamSyncQueue=Promise.resolve();
+function udAccountTeamKeys(id){
+ udAccountTeamId=id||null;udTeamsKey=id?'ud-account-teams:'+id:'ud-alpha06-named-teams';udSelectedKey=id?'ud-account-selected:'+id:'ud-alpha06-selected-team';
+}
+async function udSyncAccountTeams(user){
+ udAccountTeamKeys(user?.id);
+ if(!user){udRenderTeamSelectors();window.udSyncRoomTeamChooser?.();return;}
+ const status=$('udBuilderStatus');
+ try{
+  const r=await fetch('/api/auth/teams',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'No se pudieron recuperar los equipos.');
+  let teams=Array.isArray(d.teams)?d.teams:[];
+  let cached=[];try{cached=JSON.parse(localStorage.getItem(udTeamsKey)||'[]');if(!Array.isArray(cached))cached=[];}catch{}
+  // Merge nonconflicting local changes without overwriting the server's existing teams.
+  const fromThisAccount=cached.filter(t=>t&&typeof t.name==='string'&&Array.isArray(t.ids));
+  const source=fromThisAccount.length?fromThisAccount:(teams.length?[]:JSON.parse(localStorage.getItem('ud-alpha06-named-teams')||'[]'));
+  const savedNames=new Set(teams.map(t=>t.name.toLowerCase()));
+  let modified=false;
+  for(const t of source){if(teams.length>=5)break;if(!savedNames.has(t.name.toLowerCase())){teams.push(t);savedNames.add(t.name.toLowerCase());modified=true;}}
+  if(modified)await udSaveAccountTeams(teams);
+  localStorage.setItem(udTeamsKey,JSON.stringify(teams));udRenderTeamSelectors();window.udSyncRoomTeamChooser?.();
+ }catch(e){if(status)status.textContent='No se pudieron sincronizar los equipos: '+e.message;}
+}
+function udSaveAccountTeams(teams){
+ const accountId=udAccountTeamId;if(!accountId)return Promise.resolve();
+ const payload=JSON.stringify({teams});
+ const upload=async()=>{
+  if(udAccountTeamId!==accountId)return;
+  const r=await fetch('/api/auth/teams',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:payload});
+  const d=await r.json();if(!r.ok)throw Error(d.error||'No fue posible sincronizar los equipos.');
+ };
+ udTeamSyncQueue=udTeamSyncQueue.catch(()=>{}).then(upload);return udTeamSyncQueue;
+}
+window.udAccountReady=user=>{udSyncAccountTeams(user);};
+
+let udSelectedItems=[];try{const stored=JSON.parse(localStorage.getItem('ud-alpha-selected-items')||'[]');if(Array.isArray(stored))udSelectedItems=stored.slice(0,3);}catch{}
+function udChooseSavedItems(ids){udSelectedItems=(Array.isArray(ids)?ids:[]).filter(id=>catalog?.items?.[id]).slice(0,3);localStorage.setItem('ud-alpha-selected-items',JSON.stringify(udSelectedItems));udRenderItemSelectors();}
+function udRenderItemSelectors(){for(const id of ['udLobbyObjects']){const root=$(id);if(!root)continue;const available=Object.values(catalog?.items||{}).sort((a,b)=>a.name.localeCompare(b.name));root.innerHTML=`<div class="ud-item-set-label">${udSelectedItems.length}/3</div>`+available.map(x=>{const active=udSelectedItems.includes(x.id),img=udItemImage(x.id);return`<button type="button" class="ud-item-setup-choice" data-ud-setup-item="${esc(x.id)}" aria-pressed="${active}" title="${esc(x.description||'')}">${img?`<img alt="" src="${img}">`:''}${esc(x.name)}</button>`;}).join('');root.querySelectorAll('[data-ud-setup-item]').forEach(b=>b.onclick=()=>{const id=b.dataset.udSetupItem,index=udSelectedItems.indexOf(id);if(index>=0)udSelectedItems.splice(index,1);else if(udSelectedItems.length<3)udSelectedItems.push(id);localStorage.setItem('ud-alpha-selected-items',JSON.stringify(udSelectedItems));udRenderItemSelectors();if(root.id==='udLobbyObjects'&&room&&room.battleStatus!=='playing')send({type:'items',items:udSelectedItems});});}}
+
+/* El Team Builder se implementa en /team-builder.js y conserva el selector de salas. */
+$('udLobbyTeams').onchange=()=>{const t=udSavedTeams().find(x=>x.name===$('udLobbyTeams').value);if(!t||!udIsTeamComplete(t))return;team=t.ids.filter(id=>entity(id)).slice(0,8);udChooseSavedItems(t.items||[]);teamSaved=false;localStorage.setItem(udSelectedKey,t.name);renderRoster();if(team.length===8){send({type:'team',team,items:[...udSelectedItems]});teamSaved=true;renderTeam();}};
+function udUpdateOnlineTimer(){const el=$('battleHudTimer');if(!el||!battle)return;const deadline=battle.phase==='replacement'?battle.replacementDeadline:battle.phase==='action'?battle.selectionDeadline:null;el.textContent=deadline&&battle.status==='playing'?Math.max(0,Math.ceil((deadline-Date.now())/1000))+' s':'';}
+setInterval(udUpdateOnlineTimer,250);
+(async()=>{try{$('name').value=localStorage.getItem('ud-alpha-name')||'';const saved=JSON.parse(localStorage.getItem('ud-alpha-team')||'[]');await loadCatalog();team=saved.filter(id=>catalog.entities[id]).slice(0,8);udRenderTeamSelectors();renderRoster();const last=localStorage.getItem('ud-alpha-last-room');window.udRejoinRoom=()=>{if(window.udRejoinAttempted)return;window.udRejoinAttempted=true;if(last&&localStorage.getItem(sessionKey(last)))connect(last,$('name').value.trim()||'Jugador');};if(window.udAuthAllowed)window.udRejoinRoom();$('homeStatus').textContent='';$('homeStatus').className='good'}catch(e){$('homeStatus').textContent='Alpha no disponible: '+e.message;$('homeStatus').className='error'}})();
+
+const udTutorialNames=[['objetivo','Objetivo del juego'],['pantalla','Interfaz de combate'],['turnos','Funcionamiento de los turnos'],['ataques','Movimientos'],['tipos','Afinidades de tipos'],['stats','Estadísticas'],['entornos','Campos, climas y escenarios'],['habilidades','Habilidades'],['catalogo','Catálogo'],['objetos','Consumibles'],['estados','Estados alterados'],['cooldowns','Cooldowns'],['prioridad','Prioridad y Velocidad'],['extras','Consejos para empezar']];
+const udTutorialDefaults={catalogo:'En Catálogo tenés dos pestañas: Personajes muestra las entidades, sus tipos, estadísticas, movimientos y habilidades; Consumibles muestra sus sprites y efectos. El buscador permite localizar contenido de ambas pestañas. Los equipos y tres consumibles se seleccionan antes de entrar a partida.',objetivo:'Prepará un equipo de ocho entidades y buscá derrotar al equipo rival.',pantalla:'En el centro aparecen los personajes, sus nombres, medallones de tipo, PS y estados. El panel inferior reúne las cuatro casillas de movimientos: nombre, símbolo del tipo, clase (Físico/Especial/Estado), STAB si corresponde y flechas de efectividad. El botón «i» en la esquina superior derecha abre la descripción del movimiento, su potencia, precisión, crítico, prioridad, objetivo y cooldown. Si aparece un número en la esquina inferior derecha de un movimiento, son los turnos de cooldown restantes: la casilla está deshabilitada hasta que termine. A la izquierda del panel están «Consumible» (elegir uno de los tres disponibles), «Cambiar» (elegir reserva), «Catálogo» (ver entidades) y «Cancelar» (revertir selección antes de confirmar). En Doubles elegís un movimiento y luego su objetivo válido; elegís una acción por cada aliado activo. Sobre el escenario se ven personajes, nombres, tipos, PS y estados, y arriba los botones Efectos jugador, Efectos rival, Campo/Clima/Escenario, Tabla de tipos y Battle log. El narrador describe cada acción en orden, mientras la animación y las barras de PS muestran sus consecuencias.',turnos:'En Singles elegís una acción para tu personaje activo; en Doubles elegís dos acciones, una por posición. Ambos jugadores seleccionan sus acciones antes de que se resuelva el turno. La prioridad del movimiento decide quién actúa primero; si empatan, decide la Velocidad. Podés hacer cambios cuando tengas reservas vivas.',ataques:'Un ataque físico depende de Ataque frente a Defensa; uno especial depende de Ataque especial frente a Defensa especial. Los movimientos de estado aplican cambios o condiciones, aunque no causen daño directo. Si compartís tipo con el movimiento dañino obtenés STAB (+20%). Un crítico agrega +50% al daño. Algunos movimientos hacen varios golpes: cada impacto puede tener efectos propios o uno al finalizar la cadena. Cuando un movimiento se configura con precisión 0%, es infalible ante estadística de precisión/evasión, pero un efecto de Fallar puede hacerlo fallar.',tipos:'Cada afinidad favorable suma un 30 % de daño y cada resistencia resta un 20 %; contra múltiples tipos los cambios se suman.',stats:'Cada entidad tiene PS, Ataque, Defensa, Ataque especial, Defensa especial y Velocidad. Los niveles de estadísticas normales van de −10 a +10: cada +1 aporta 15% sobre la base y cada −1 resta 5%. La precisión y evasión se contrarrestan mediante 0,05 por nivel de diferencia, con un mínimo de 10% de acierto salvo ataques infalibles (precisión configurada en 0%). Cambiar de personaje borra los cambios de niveles, pero no elimina su estado alterado.',entornos:'El clima, el campo y el escenario pueden modificar reglas y efectos durante varios turnos.',habilidades:'Cada entidad posee una habilidad global y otra exclusiva, que pueden funcionar al mismo tiempo.',objetos:'Antes de una partida elegís hasta tres consumibles diferentes para todo el equipo desde Team Builder, Salas o Entrenamiento. En combate seleccioná primero el consumible opcional y después el movimiento; podés deseleccionarlo antes de confirmar. Usar un consumible no consume el movimiento, pero si cambiás de personaje ese turno no podés utilizar consumible. Cada uno se usa una sola vez por partida y no se consume si el personaje cae o sale antes de activarlo. En Doubles, si un aliado reserva un consumible, el otro no puede seleccionarlo en ese turno. Los efectos temporales de consumibles se pierden al salir del campo, salvo que indiquen persistencia. Los consumibles pueden atacar, curar, intercambiar posiciones y más.',estados:'Una entidad solo tiene un estado alterado principal a la vez. Congelación puede impedir actuar si el estado tiene configurado No hacer nada al atacar; otros estados dañan, bloquean o modifican estadísticas. Un estado no desaparece al sacar al personaje del campo, pero sí se reinician sus niveles de estadísticas acumulados.',cooldowns:'Algunos movimientos tienen cooldown: tras usarlos quedan deshabilitados por varios turnos activos. Si sacás al personaje del campo, sus cooldowns se mantienen congelados y no bajan mientras está en reserva. Si un movimiento está en cooldown, elegí otro o cambiá de personaje.',prioridad:'Actúa antes el movimiento de mayor prioridad; si coincide, actúa primero la entidad de mayor Velocidad.'};
+const udTutorialPanelReference='Panel inferior de combate: las cuatro casillas de movimientos muestran nombre, tipo, clase, STAB y flechas de efectividad si corresponde. La «i» en la esquina superior derecha abre detalles del movimiento (potencia, precisión, crítico, prioridad y objetivos). El número que aparece abajo a la derecha indica cuántos turnos faltan para que termine el cooldown; no lleva las letras CD. Los controles Consumible, Cambiar, Catálogo y Cancelar permiten seleccionar un suplente, seleccionar un consumible extra, consultar personajes y cancelar la elección. En Doubles elegís un movimiento y su objetivo por cada aliado activo. Los indicadores de PS, estados y efectos muestran la situación actual.';
+function udBuildTutorial(){const area=$('udTutorialContent');if(!area)return;const entries=catalog?.tutorial||{};area.innerHTML=udTutorialNames.map(([id,title])=>{const raw=String(entries[id]?.definition?.text||'').trim(),body=raw?(id==='pantalla'?raw+'\n\n'+udTutorialPanelReference:raw):(udTutorialDefaults[id]||'');return `<section class="ud-tutorial-section"><h3>${esc(title)}</h3><div>${esc(body)}</div>${entries[id]?.definition?.imageId?`<img alt="Ilustración de ${esc(title)}" loading="lazy" style="display:block;max-width:100%;max-height:320px;object-fit:contain;margin:12px auto" src="/api/tutorial-images/${encodeURIComponent(entries[id].definition.imageId)}?revision=${encodeURIComponent(revision)}">`:''}</section>`}).join('');}
+$('udGuideOpen')?.addEventListener('click',()=>{udBuildTutorial();$('udTutorialPanel').hidden=false;});
+$('udTutorialOpen')?.addEventListener('click',()=>window.udStartTutorial?.(false));
+$('udTutorialClose')?.addEventListener('click',()=>{$('udTutorialPanel').hidden=true;});
+$('udTutorialPanel')?.addEventListener('click',e=>{if(e.target.id==='udTutorialPanel')$('udTutorialPanel').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('udTutorialPanel'))$('udTutorialPanel').hidden=true;});
+</script><script src="/ud-team-chooser.js"></script><script src="/team-builder.js"></script><script src="/ud-room-team.js"></script><script src="/account-onboarding.js" defer></script><script defer src="/monitor-client.js"></script><script defer src="/dev-preview.js"></script></body></html>

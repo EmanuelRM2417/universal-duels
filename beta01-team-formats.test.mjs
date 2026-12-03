@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {normalizeTeams} from './auth.js';
+const normal={name:'Normal',ids:['a','b','c','d','e','f','g','h'],items:['a','b','c']};
+const quick={name:'Rapido',format:'quick',ids:['a','b','c','d','e'],items:['a','b']};
+assert.deepEqual(normalizeTeams([normal,quick]),[normal,quick]);
+assert.equal(normalizeTeams([...Array.from({length:5},(_,i)=>({...normal,name:'n'+i})),...Array.from({length:3},(_,i)=>({...quick,name:'q'+i}))]).length,8);
+assert.throws(()=>normalizeTeams(Array.from({length:4},(_,i)=>({...quick,name:'q'+i}))));
+assert.throws(()=>normalizeTeams(Array.from({length:6},(_,i)=>({...normal,name:'n'+i}))));
+assert.throws(()=>normalizeTeams([{...quick,ids:normal.ids}]));assert.throws(()=>normalizeTeams([{...quick,items:normal.items}]));
+assert.throws(()=>normalizeTeams([{...quick,ids:['a','a']} ]));
+console.log('Separate capacities and legacy team compatibility verified.');

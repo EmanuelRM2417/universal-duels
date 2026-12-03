@@ -3,6 +3,8 @@
  * No OAuth secrets, ID tokens or session IDs are exposed through public responses. */
 import {notifyMonitor} from './monitoring.js';
 const j=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
+// Production explicitly enables this in wrangler.toml. Never infer access from the client.
+export const limitedAccess=env=>['true','1'].includes(String(env?.UD_LIMITED_ACCESS||'').trim().toLowerCase());
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>alphabet[v%alphabet.length]).join('');
 const readCookie=req=>{const text=req.headers.get('Cookie')||'';return text.split(';').map(x=>x.trim()).find(x=>x.startsWith('ud_session='))?.slice(11)||''};
@@ -69,7 +71,7 @@ export function addMatchStats(stats,entry){
  return updated;
 }
 export async function recordAccountMatch(env,sub,matchKey,entry={}){
- if(!sub||!store(env)||!/^[-a-z0-9:_]{1,120}$/i.test(matchKey))return false;
+ if(limitedAccess(env)||!sub||!store(env)||!/^[-a-z0-9:_]{1,120}$/i.test(matchKey))return false;
  if(!await store(env).get('auth-v1:account:'+sub))return false;
  if(env.ROOMS){
   // Already-counted Alpha KV events remain idempotent during migration.
@@ -97,27 +99,36 @@ const sameOrigin=(req,url)=>req.headers.get('Origin')===url.origin;
 const store=env=>env.PUBLIC_CONTENT;
 async function profileChanged(env,publicId){if(publicId)try{await notifyMonitor(env,{type:'profile',publicId});}catch{/* monitoring must not block accounts */}}
 export function normalizeTeams(input){
- if(!Array.isArray(input)||input.length>5)throw Error('Máximo 5 equipos por cuenta.');
+ if(!Array.isArray(input)||input.length>8)throw Error('Máximo 5 equipos normales y 3 rápidos por cuenta.');
+ const normal=input.filter(t=>t?.format!=='quick'),quick=input.filter(t=>t?.format==='quick');
+ if(normal.length>5||quick.length>3)throw Error('Máximo 5 equipos normales y 3 rápidos por cuenta.');
  const used=new Set();
  return input.map(item=>{
   const name=String(item?.name||'').trim();
   if(!name||name.length>36||/[<>\x00-\x1f]/.test(name)||used.has(name.toLowerCase()))throw Error('Nombre de equipo inválido o repetido.');
   used.add(name.toLowerCase());
+  const format=item?.format??'normal';if(!['normal','quick'].includes(format))throw Error('Formato de equipo inválido.');
+  const characterLimit=format==='quick'?5:8,itemLimit=format==='quick'?2:3;
   const ids=item?.ids;
-  if(!Array.isArray(ids)||ids.length>8||ids.some(id=>id!==null&&(typeof id!=='string'||!/^[-a-z0-9]{1,70}$/.test(id))))throw Error('Personajes del equipo inválidos.');
+  if(!Array.isArray(ids)||ids.length>characterLimit||ids.some(id=>id!==null&&(typeof id!=='string'||!/^[-a-z0-9]{1,70}$/.test(id))))throw Error('Personajes del equipo inválidos.');
   const realIds=ids.filter(Boolean);
   if(new Set(realIds).size!==realIds.length)throw Error('No se pueden repetir personajes.');
   const items=item?.items||[];
-  if(!Array.isArray(items)||items.length>3||items.some(id=>id!==null&&(typeof id!=='string'||!/^[-a-z0-9]{1,70}$/.test(id))))throw Error('Consumibles del equipo inválidos.');
+  if(!Array.isArray(items)||items.length>itemLimit||items.some(id=>id!==null&&(typeof id!=='string'||!/^[-a-z0-9]{1,70}$/.test(id))))throw Error('Consumibles del equipo inválidos.');
   const realItems=items.filter(Boolean);
   if(new Set(realItems).size!==realItems.length)throw Error('No se pueden repetir consumibles.');
   if(!realIds.length&&!realItems.length)throw Error('No se pueden guardar equipos completamente vacíos.');
-  return {name,ids,...(item.items!==undefined?{items}: {})};
+  return {name,ids,...(item.items!==undefined?{items}: {}),...(item.format!==undefined?{format}: {})};
  });
 }
-async function current(req,env){const sid=readCookie(req);if(!/^[A-Za-z0-9_-]{32}$/.test(sid)||!store(env))return null;const session=await store(env).get('auth-v1:session:'+sid,'json');if(!session?.id)return null;const account=await store(env).get('auth-v1:account:'+session.id,'json');return account?{account,sid}:null;}
+async function current(req,env){if(limitedAccess(env))return null;const sid=readCookie(req);if(!/^[A-Za-z0-9_-]{32}$/.test(sid)||!store(env))return null;const session=await store(env).get('auth-v1:session:'+sid,'json');if(!session?.id)return null;const account=await store(env).get('auth-v1:account:'+session.id,'json');return account?{account,sid}:null;}
 export async function authRoute(req,env,url){
  if(!url.pathname.startsWith('/api/auth/'))return null;
+ if(limitedAccess(env)){
+  if(req.method==='GET'&&url.pathname==='/api/auth/config')return j({ok:true,googleClientId:'',configured:false,limitedAccess:true});
+  if(req.method==='GET'&&url.pathname==='/api/auth/me')return j({ok:true,user:null,limitedAccess:true});
+  return j({error:'Las cuentas están temporalmente deshabilitadas.',code:'LIMITED_ACCESS'},503);
+ }
  if(req.method==='GET'&&url.pathname==='/api/auth/config')return j({ok:true,googleClientId:env.GOOGLE_CLIENT_ID||'',configured:!!env.GOOGLE_CLIENT_ID});
  if(req.method==='GET'&&url.pathname==='/api/auth/stats'){
   const data=await current(req,env);if(!data)return j({error:'Iniciá sesión con Google para consultar estadísticas.'},401);

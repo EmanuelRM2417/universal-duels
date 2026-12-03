@@ -1,3 +1,7 @@
+import {previewRoute,previewSession,previewAsset,handlePreviewDO,previewAlarm} from './beta-preview-access.js';
+import {createPractice as alphaCreatePractice,advancePractice as alphaAdvancePractice} from './alpha-practice-session.js';
+import {handleProgressionDO} from './beta-progression-store.js';
+import {betaAssetsPublic} from './beta-assets-public.js';
 import {authRoute, authenticatedAccount,recordAccountMatch,addMatchStats} from "./auth.js";
 import { simulate, normalizeMoveTarget } from "./battle-engine.js";
 import {createPractice,advancePractice,publicPractice,PRACTICE_TTL} from "./practice-session.js";
@@ -67,9 +71,11 @@ async function allowCreation(request,env,kind){
   const response=await gate.fetch('https://room.internal/creation-gate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})});
   return response.ok;
 }
-export default{async fetch(request,env){const url=new URL(request.url);if(request.method==="OPTIONS")return new Response(null,{headers:cors});const auth=await authRoute(request,env,url);if(auth)return auth;if(url.pathname==="/health"){try{const s=await loadPublishedContent(env);return json({ok:true,service:"Universal Duels",version:"1.0.0-alpha",revision:s.revision,source:"manual-public-patch"});}catch(e){return json({ok:false,service:"Universal Duels",version:"1.0.0-alpha",error:e.message},503);}}
+export default{async fetch(request,env){const url=new URL(request.url);if(request.method==="OPTIONS")return new Response(null,{headers:cors});const devRoute=await previewRoute(request,env,url,readLimitedJson);if(devRoute)return devRoute;const devSession=await previewSession(request,env);const auth=await authRoute(request,env,url);if(auth)return auth;if(url.pathname==="/health"){try{const s=await loadPublishedContent(env);return json({ok:true,service:"Universal Duels",version:"1.0.0-alpha",revision:s.revision,source:"manual-public-patch"});}catch(e){return json({ok:false,service:"Universal Duels",version:"1.0.0-alpha",error:e.message},503);}}
   // Fondos del menú administrados desde el Editor: lista activa en KV y PNG en R2.
   // No dependen de los parches del catálogo ni de una lista fija en el frontend.
+  if(url.pathname==='/api/beta-assets'||url.pathname.startsWith('/api/beta-assets/'))return devSession?betaAssetsPublic(request,env,url):json({error:'No disponible.'},404);
+  if(devSession&&url.pathname==='/api/monitor/ping')return json({ok:true});
   if(url.pathname==='/api/menu-scenes'&&request.method==='GET'){
     if(!env.PUBLIC_CONTENT)return json({error:'Contenido no conectado.'},503);
     const manifest=await env.PUBLIC_CONTENT.get('public-v1:menu-scenes','json');
@@ -196,23 +202,23 @@ export default{async fetch(request,env){const url=new URL(request.url);if(reques
       // not a visible match seed and never affects combat randomness.
       const token=typeof input.token==='string'&&/^[0-9a-f-]{64,80}$/i.test(input.token)
         ?input.token:crypto.randomUUID()+crypto.randomUUID();
-      const stub=env.ROOMS.get(env.ROOMS.idFromName('practice:'+token));
-      const response=await stub.fetch('https://room.internal/practice/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,token,revision:snap.revision,accountId:(await authenticatedAccount(request,env))?.id||null})});
+      const stub=env.ROOMS.get(env.ROOMS.idFromName((devSession?'beta-preview:'+devSession+':':'')+'practice:'+token));
+      const response=await stub.fetch('https://room.internal/practice/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,token,revision:snap.revision,preview:!!devSession,accountId:(await authenticatedAccount(request,env))?.id||null})});
       const data=await response.json();
       return json({...data,...(response.ok?{token}:{})},response.status);
     }catch(e){return json({error:String(e.message||e)},e.status||400);}
   }
   const practiceMatch=url.pathname.match(/^\/api\/practice\/([0-9a-f-]{64,80})$/i);
   if(practiceMatch){
-    const stub=env.ROOMS.get(env.ROOMS.idFromName('practice:'+practiceMatch[1]));
+    const stub=env.ROOMS.get(env.ROOMS.idFromName((devSession?'beta-preview:'+devSession+':':'')+'practice:'+practiceMatch[1]));
     return stub.fetch(new Request('https://room.internal/practice/session',{method:request.method,headers:request.headers,body:['POST','PUT'].includes(request.method)?request.body:undefined,duplex:'half'}));
   }
   if(url.pathname==="/api/rooms"&&request.method==="POST"){
     let body;try{body=await readLimitedJson(request,2048,{allowEmpty:true});}catch(e){return json({error:String(e.message||e)},e.status||400);}
     if(!await allowCreation(request,env,'room'))return json({error:'Demasiadas salas creadas en poco tiempo.'},429);
-    const code=makeCode(),id=env.ROOMS.idFromName(code),stub=env.ROOMS.get(id),battleMode=body.battleMode==="doubles"?"doubles":"singles",teamMode=body.teamMode==="random"?"random":"picked";const init=await stub.fetch("https://room.internal/init",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,createdAt:Date.now(),battleMode,teamMode})});if(!init.ok)return json({error:"No se pudo crear la sala."},500);return json({code});}
-  const roomMatch=url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})$/i);if(roomMatch){const code=roomMatch[1].toUpperCase(),id=env.ROOMS.idFromName(code),stub=env.ROOMS.get(id),target=new URL(request.url);target.pathname="/connect";target.searchParams.set("code",code);target.searchParams.set("name",cleanName(url.searchParams.get("name")));return stub.fetch(new Request(target,request));}
-  if(env.ASSETS)return env.ASSETS.fetch(request);return json({error:"Ruta no encontrada."},404);
+    const code=makeCode(),id=env.ROOMS.idFromName((devSession?'beta-preview-room:':'')+code),stub=env.ROOMS.get(id),battleMode=body.battleMode==="doubles"?"doubles":"singles",teamMode=body.teamMode==="random"?"random":"picked";const init=await stub.fetch("https://room.internal/init",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,createdAt:Date.now(),battleMode,teamMode,preview:!!devSession})});if(!init.ok)return json({error:"No se pudo crear la sala."},500);return json({code});}
+  const roomMatch=url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})$/i);if(roomMatch){const code=roomMatch[1].toUpperCase(),id=env.ROOMS.idFromName((devSession?'beta-preview-room:':'')+code),stub=env.ROOMS.get(id),target=new URL(request.url);target.pathname="/connect";target.searchParams.set("code",code);target.searchParams.set("name",cleanName(url.searchParams.get("name")));return stub.fetch(new Request(target,request));}
+  if(env.ASSETS)return previewAsset(request,env,url,devSession);return json({error:"Ruta no encontrada."},404);
 }};
 
 export class Room{
@@ -231,7 +237,10 @@ export class Room{
   }
   fetch(request){return this.withRoomLock(()=>this._fetch(request));}
   async _fetch(request){const url=new URL(request.url);
+    if(url.pathname.startsWith('/preview/'))return handlePreviewDO(this,request);
     if(url.pathname.startsWith('/monitor/'))return handleMonitorDO(this,request);
+    // Internal only: not mapped to any public URL until Beta battle onboarding is integrated.
+    if(url.pathname.startsWith('/account-progression/'))return handleProgressionDO(this,request,readLimitedJson);
     // A single Durable Object is responsible for one account's counters.
     // A storage transaction writes the match marker and cumulative totals
     // together, so concurrent matches and retry after failure are safe.
@@ -271,10 +280,12 @@ export class Room{
           if(existing&&Date.now()<existing.expiresAt&&existing.status==='playing')
             return json({ok:true,practice:publicPractice(existing),resumed:true});
           const body=await readLimitedJson(request,4096),snap=await this.getSnapshot(body.revision);
-          const practice=createPractice({catalog:snap.catalog,chart:snap.chart,revision:snap.revision,mode:body.mode,difficulty:body.difficulty,leftTeam:body.leftTeam,rightTeam:body.rightTeam,leftItems:body.leftItems||[],rightItems:body.rightItems||[]});
-          practice.accountId=body.accountId||null;practice.matchKey=crypto.randomUUID();practice.monitorToken=body.token||null;
+          // Assign consumables on the authoritative server for the ordinary practice UI.
+          const botItems=body.preview===true&&body.botItems===true?Object.keys(snap.catalog.items||{}).map(id=>({id,key:crypto.getRandomValues(new Uint32Array(1))[0]})).sort((a,b)=>a.key-b.key).slice(0,3).map(x=>x.id):body.rightItems||[];
+          const practice=(body.preview===true?createPractice:alphaCreatePractice)({catalog:snap.catalog,chart:snap.chart,revision:snap.revision,mode:body.mode,difficulty:body.difficulty,leftTeam:body.leftTeam,rightTeam:body.rightTeam,leftItems:body.leftItems||[],rightItems:botItems});
+          practice.preview=body.preview===true;practice.accountId=body.accountId||null;practice.matchKey=crypto.randomUUID();practice.monitorToken=body.token||null;
           await this.storage.put('practice',practice);await this.storage.setAlarm(practice.expiresAt);
-          try{await reportMatch(this.env,{id:'practice:'+body.token,kind:'practice',mode:practice.mode,status:'playing'});}catch(e){console.warn('Monitor:',String(e));}
+          try{if(!practice.preview)await reportMatch(this.env,{id:'practice:'+body.token,kind:'practice',mode:practice.mode,status:'playing'});}catch(e){console.warn('Monitor:',String(e));}
           return json({ok:true,practice:publicPractice(practice)});
         }
         if(url.pathname!=='/practice/session')return json({error:'Ruta no encontrada.'},404);
@@ -284,18 +295,18 @@ export class Room{
         if(request.method==='DELETE')return json({error:'Terminá la partida antes de crear otra.'},409);
         if(request.method!=='POST')return json({error:'Método inválido.'},405);
         const input=await readLimitedJson(request,8192),snap=await this.getSnapshot(practice.revision);
-        const state=advancePractice(practice,input.operation,input,{catalog:snap.catalog,chart:snap.chart});
+        const state=(practice.preview?advancePractice:alphaAdvancePractice)(practice,input.operation,input,{catalog:snap.catalog,chart:snap.chart});
         if(practice.status==='finished'&&practice.accountId&&!practice.statsCommitted){
           const r=practice.lastState?.matchStats?.[0]||{};
           await recordAccountMatch(this.env,practice.accountId,'practice:'+practice.matchKey,{kind:'casual',mode:practice.mode,outcome:practice.outcome==='victory'?'win':practice.outcome==='draw'?'draw':'loss',damageDealt:r.damageDealt,damageReceived:r.damageReceived,defeated:r.defeated});
           practice.statsCommitted=true;
         }
         await this.storage.put('practice',practice);await this.storage.setAlarm(practice.expiresAt);
-        try{await reportMatch(this.env,{id:'practice:'+practice.monitorToken,kind:'practice',mode:practice.mode,status:practice.status});}catch(e){console.warn('Monitor:',String(e));}
+        try{if(!practice.preview)await reportMatch(this.env,{id:'practice:'+practice.monitorToken,kind:'practice',mode:practice.mode,status:practice.status});}catch(e){console.warn('Monitor:',String(e));}
         return json({ok:true,practice:state});
       }catch(e){return json({error:String(e.message||e)},e.status||400);}
     }
-if(url.pathname==="/init"&&request.method==="POST"){const b=await request.json(),cur=await this.storage.get("room");if(!cur){await this.storage.put("room",{code:b.code,createdAt:b.createdAt,battleMode:b.battleMode==="doubles"?"doubles":"singles",teamMode:b.teamMode==="random"?"random":"picked",players:[],battle:null});await this.storage.setAlarm(Number(b.createdAt||Date.now())+6*60*60*1000);}return new Response("ok");}if(url.pathname!=="/connect")return new Response("Not found",{status:404});if(request.headers.get("Upgrade")!=="websocket")return new Response("Se requiere WebSocket",{status:426});const room=await this.getRoom();if(!room.code)return new Response(JSON.stringify({error:"La sala no existe o expiró."}),{status:404,headers:{"Content-Type":"application/json"}});const sockets=this.state.getWebSockets();
+if(url.pathname==="/init"&&request.method==="POST"){const b=await request.json(),cur=await this.storage.get("room");if(!cur){await this.storage.put("room",{code:b.code,createdAt:b.createdAt,preview:b.preview===true,battleMode:b.battleMode==="doubles"?"doubles":"singles",teamMode:b.teamMode==="random"?"random":"picked",players:[],battle:null});await this.storage.setAlarm(Number(b.createdAt||Date.now())+6*60*60*1000);}return new Response("ok");}if(url.pathname!=="/connect")return new Response("Not found",{status:404});if(request.headers.get("Upgrade")!=="websocket")return new Response("Se requiere WebSocket",{status:426});const room=await this.getRoom();if(!room.code)return new Response(JSON.stringify({error:"La sala no existe o expiró."}),{status:404,headers:{"Content-Type":"application/json"}});const sockets=this.state.getWebSockets();
     const connectedAccount=await authenticatedAccount(request,this.env);
     const credential=url.searchParams.get("session")||"";
     const existing=(room.players||[]).find(p=>p.session&&p.session===credential);
@@ -456,6 +467,7 @@ if(url.pathname==="/init"&&request.method==="POST"){const b=await request.json()
   async _removeSocket(socket){let a={};try{a=socket.deserializeAttachment()||{}}catch{}const room=await this.getRoom(),p=room.players.find(x=>x.role===a.role);if(!p||p.connectionId!==a.connectionId)return;p.connected=false;await this.storage.put("room",room);await this.reportRoom(room);this.broadcastRoom(room);this.broadcast({type:"notice",message:"Un jugador se desconectó. Su partida continuará y podrá reconectarse."});}
   alarm(){return this.withRoomLock(()=>this._alarm());}
   async _alarm(){
+    if(await previewAlarm(this))return;
     // Monitoring DO uses expiry alarms; ordinary room/practice alarms remain unchanged.
     if(await this.storage.get('monitor:totals')){const data=await monitorSnapshot(this);for(const ws of this.state.getWebSockets('admin-monitor'))this.send(ws,{type:'snapshot',data});if(data.connected||data.roomBattles||data.practiceBattles||this.state.getWebSockets('admin-monitor').length)await this.storage.setAlarm(Date.now()+65_000);return;}
     const room=await this.getRoom(),now=Date.now(),b=room.battle;
@@ -496,7 +508,7 @@ if(url.pathname==="/init"&&request.method==="POST"){const b=await request.json()
     await this.storage.delete("room");
   }
   async reportRoom(room){
-    if(!room?.code)return;
+    if(!room?.code||room.preview)return;
     try{await reportMatch(this.env,{id:'room:'+room.code,kind:'room',code:room.code,mode:room.battleMode,status:room.battle?.status||'waiting',players:(room.players||[]).filter(p=>p.connected).length});}catch(e){console.warn('Monitor no disponible:',String(e));}
   }
   async getRoom(){return(await this.storage.get("room"))||{code:"",players:[],battle:null};}send(socket,data){try{socket.send(JSON.stringify(data))}catch{}}broadcast(data){for(const socket of this.state.getWebSockets())this.send(socket,data);}

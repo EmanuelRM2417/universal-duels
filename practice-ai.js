@@ -84,12 +84,85 @@ function scoreAction(unit,move,target,chart,level,planned){
   const heal=rules.some(r=>r.action?.type==='heal');
   return heal?(wounded>0?15+Math.min(40,wounded/5):2):(self?10:8)+(level==='advanced'?4:0);
 }
+// Consumables are selected once per side per round. The engine remains the
+// authority on timing, conditions, cooldowns, legal targets and consumption.
+const enemyTargets=new Set(['target','attacker','enemy_direct','enemy_inverse','enemy_team','opponent','opposite']);
+function scoreItemRule(rule,unit,own,other,mode,battle,level){
+ const a=rule?.action||{},type=a.type,target=rule.target||'self';
+ if(rule.event==='manual_doubles'&&mode!=='doubles')return 0;
+ if(Number(rule.chance)===0)return 0;
+ const allies=own.filter(x=>x?.hp>0),enemies=other.filter(x=>x?.hp>0);
+ const actualTarget=type==='attack'?(a.attack?.target||target):target;
+ const directSlot=actualTarget==='enemy_inverse'&&mode==='doubles'?1-unit.activeSlot:unit.activeSlot;
+ let targets=actualTarget==='ally_team'?allies:actualTarget==='ally'||actualTarget==='partner'?allies.filter(x=>x!==unit).slice(0,1):actualTarget==='all'?allies.filter(x=>x!==unit).concat(enemies):actualTarget==='all_active'?allies.concat(enemies):actualTarget==='enemy_team'?enemies:['enemy_direct','enemy_inverse'].includes(actualTarget)?enemies.filter(x=>x.activeSlot===directSlot):enemyTargets.has(actualTarget)?enemies.slice(0,1):[unit];
+ if(!targets.length)return 0;
+ if(level==='advanced'&&['manual','manual_doubles'].includes(rule.event)){
+  const checks=[rule.condition||{type:'always'},...(Array.isArray(rule.conditions)?rule.conditions:[])];let pass=null;
+  for(const c of checks){const checked=c.subject==='target'?enemies[0]:unit;let yes;const hp=checked?.hp/Math.max(1,checked?.maxHp||1)*100;
+   switch(c.type){case 'always':yes=true;break;case 'hp_below':yes=hp<Number(c.value);break;case 'hp_above':yes=hp>Number(c.value);break;case 'hp_full':yes=hp===100;break;case 'has_status':yes=!!checked?.status&&(!c.value||checked.status.id===c.value);break;case 'has_type':yes=!!checked?.types?.includes(c.value);break;case 'in_doubles':yes=mode==='doubles';break;case 'weather_is':case 'field_is':case 'scenario_is':{const v=battle[c.type.split('_')[0]];yes=!!v&&(!c.value||v===c.value);break;}default:yes=null;}
+   // Unknown dynamic conditions are evaluated by the engine, not guessed.
+   if(yes===null)continue;if(c.negate)yes=!yes;pass=pass===null?yes:c.operator==='OR'?pass||yes:pass&&yes;
+  }if(pass!==null&&(rule.negate?pass:!pass))return 0;
+ }
+ if(['effect_group','roulette'].includes(type)&&Array.isArray(a.rules)){const scores=a.rules.map(r=>scoreItemRule(r,unit,own,other,mode,battle,level));return scores.reduce((x,y)=>x+y,0)/(type==='roulette'?Math.max(1,scores.length):1);}
+ const ownTarget=t=>allies.includes(t);
+ const missing=t=>Math.max(0,1-t.hp/Math.max(1,t.maxHp));
+ const value=finite(a.value,0),prob=rule.chance===undefined?1:bounded(rule.chance/100,0,1);
+ let score=0;
+ for(const t of targets){
+  const friendly=ownTarget(t),wound=missing(t);
+  switch(type){
+   case 'heal':case 'heal_over_time':case 'heal_from_damage':case 'heal_from_received_damage':
+    score+=(friendly?1:-1)*(wound<.25?0:Math.min(wound,Math.max(.1,value/100)*(type==='heal_over_time'?Math.max(1,finite(rule.duration,1)):1))*100+20*wound);break;
+   case 'damage':case 'damage_from_damage':case 'attack':
+    score+=(friendly?-1:1)*(type==='attack'?Math.min(55,Math.max(8,finite(a.attack?.power,20)*.5*finite(a.attack?.hits,1))):Math.min(60,Math.max(0,value)))*(1+missing(t)*.3);break;
+   case 'stat_change':{
+    const stage=finite(t.stages?.[a.stat]),delta=Math.max(-10,Math.min(10,stage+value))-stage;
+    score+=(friendly?1:-1)*delta*9*(friendly?1-wound*.5:1);break;
+   }
+   case 'remove_status':score+=friendly&&t.status?45:0;break;
+   case 'apply_status':score+=!friendly&&!t.status?32:0;break;
+   case 'adjust_received_damage':case 'immunity':case 'survive':case 'block_status':case 'effect_immunity':
+    if(friendly)score+=wound>.35?30+wound*20:8;break;
+   case 'damage_multiplier':score+=friendly?25:10;break;
+   case 'block_items':case 'restrict_moves':case 'suppress_abilities':case 'force_miss':case 'prevent_moving':case 'do_nothing':score+=friendly?-25:26;break;
+   case 'swap_positions':case 'switch_character': // Avoid spending positional items blindly in advanced mode.
+    score+=0;break;
+   case 'resurrect':score+=0;break; // Active targets alone cannot prove a legal resurrection.
+   default:score+=friendly?8:5;
+  }
+ }
+ return score*prob;
+}
+function chooseConsumable({battle,catalog,side,level,actions,own,other,random,lastItemRound}){
+ const ids=(battle.items?.[side]||[]).filter(id=>catalog.items?.[id]&&!(battle.usedItems?.[side]||[]).includes(id));
+ if(!ids.length)return;
+ const round=Number(battle.rounds||0)+1;
+ if(level==='easy'&&(round<2||round-lastItemRound<3||random()>=.35))return;
+ const candidates=[];
+ for(const action of actions){
+  if(action.switch!==undefined||!action.move)continue;
+  const unit=own.find(u=>u?.activeSlot===action.slot);
+  if(!unit||unit.hp<=0||unit.effects?.some(e=>e.id==='block_items'||e.id==='movement_locked'))continue;
+  for(const id of ids){
+   const rules=catalog.items[id].definition?.rules||[];
+   if(!rules.some(r=>r.event!=='manual_doubles'||battle.mode==='doubles'))continue;
+   const score=rules.reduce((sum,r)=>sum+scoreItemRule(r,unit,own,other,battle.mode,battle,level),0);
+   // Easy does not evaluate conditions in depth, but avoids obviously harmful/wasted items.
+   if(score>=(level==='advanced'?24:5))candidates.push({action,id,score});
+  }
+ }
+ if(!candidates.length)return;
+ candidates.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+ const chosen=level==='advanced'?candidates[0]:candidates[Math.floor(bounded(random(),0,.999999)*candidates.length)];
+ chosen.action.item=chosen.id;
+}
 /**
  * Select legal-looking actions from a PUBLIC battle snapshot. The server must
  * still validate the resulting actions, including hidden rules and cooldowns.
  * `random` is injected for deterministic tests; never pass secret opponent data.
  */
-export function choosePracticeActions({battle,catalog,chart={},side='right',difficulty='easy',random=Math.random}){
+export function choosePracticeActions({battle,catalog,chart={},side='right',difficulty='easy',random=Math.random,lastItemRound=-Infinity}){
   if(!battle||!catalog?.moves||!catalog?.entities)throw Error('Práctica: batalla o catálogo inválido.');
   if(!['left','right'].includes(side))throw Error('Práctica: lado inválido.');
   const level=difficulty==='advanced'?'advanced':'easy';
@@ -162,6 +235,7 @@ export function choosePracticeActions({battle,catalog,chart={},side='right',diff
     planned.set(chosen.target.unit.teamIndex,(planned.get(chosen.target.unit.teamIndex)||0)+1);
   }
   if(!actions.length)throw Error('Práctica: no hay personajes activos capaces de actuar.');
+  chooseConsumable({battle,catalog,side,level,actions,own,other,random,lastItemRound});
   if(battle.mode==='doubles')return{actions};
-  return actions[0].switch!==undefined?{switch:actions[0].switch}:{move:actions[0].move};
+  return actions[0].switch!==undefined?{switch:actions[0].switch}:{move:actions[0].move,...(actions[0].item?{item:actions[0].item}:{})};
 }

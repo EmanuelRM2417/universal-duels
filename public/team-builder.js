@@ -1,20 +1,28 @@
 /* Alpha 0.9 — Team Builder (reutiliza el Catálogo publicado en un iframe de selección). */
 const UD_TEAM_MAX = 5;
+const UD_QUICK_TEAM_MAX=3;
+let udBuilderFormat='normal';
+const udTeamFormat=t=>t?.format==='quick'?'quick':'normal';
+const udFormatCap=format=>format==='quick'?UD_QUICK_TEAM_MAX:UD_TEAM_MAX;
+const udCountFormat=(teams,format)=>teams.filter(t=>udTeamFormat(t)===format).length;
+const udFormatSlots=t=>udTeamFormat(t)==='quick'?5:8;
+const udFormatItems=t=>udTeamFormat(t)==='quick'?2:3;
 let udBuilderDraft = null;
 let udBuilderEditing = null;
 let udBuilderPicker = null;
 const udTeamSlotsCount = 8;
 const udItemSlotsCount = 3;
 const udTeamSafeName = s => String(s || '').trim();
-const udTeamFullIds = t => Array.from({length:udTeamSlotsCount},(_,i)=>t?.ids?.[i] || null);
-const udTeamFullItems = t => Array.from({length:udItemSlotsCount},(_,i)=>t?.items?.[i] || null);
+const udTeamFullIds = t => Array.from({length:udFormatSlots(t)},(_,i)=>t?.ids?.[i] || null);
+const udTeamFullItems = t => Array.from({length:udFormatItems(t)},(_,i)=>t?.items?.[i] || null);
 const udTeamCharacterIds = t => udTeamFullIds(t).filter(Boolean);
 const udTeamConsumableIds = t => udTeamFullItems(t).filter(Boolean);
-function udIsTeamComplete(t){
- const ids = udTeamCharacterIds(t), items = udTeamConsumableIds(t);
- return ids.length === 8 && new Set(ids).size === 8 && ids.every(id=>!!catalog?.entities?.[id]) &&
-   items.length === 3 && new Set(items).size === 3 && items.every(id=>!!catalog?.items?.[id]);
+function udIsFormatComplete(t){
+ const ids=udTeamCharacterIds(t),items=udTeamConsumableIds(t);
+ return ids.length===udFormatSlots(t)&&new Set(ids).size===ids.length&&ids.every(id=>!!catalog?.entities?.[id])&&items.length===udFormatItems(t)&&new Set(items).size===items.length&&items.every(id=>!!catalog?.items?.[id]);
 }
+// Existing private and practice selectors remain normal-format only.
+function udIsTeamComplete(t){return udTeamFormat(t)==='normal'&&udIsFormatComplete(t);}
 function udSavedTeams(){
  try{
    const stored = JSON.parse(localStorage.getItem(udTeamsKey) || '[]');
@@ -55,10 +63,10 @@ function udTeamSpriteSlot(id,category,editable,index){
  return slot;
 }
 function udTeamVisual(t,editable=false){
- const visual=document.createElement('div');visual.className=editable?'ud-team-edit-layout':'ud-team-card-visual';
- const chars=document.createElement('div');chars.className='ud-team-slot-grid';
- udTeamFullIds(t).forEach((id,i)=>chars.append(udTeamSpriteSlot(id,'entities',editable,i)));
- const items=document.createElement('div');items.className='ud-team-item-grid';
+ const visual=document.createElement('div');visual.className=editable?'ud-team-edit-layout':'ud-team-card-visual';visual.dataset.format=udTeamFormat(t);
+ const chars=document.createElement('div');chars.className='ud-team-slot-grid';chars.dataset.format=udTeamFormat(t);
+ udTeamFullIds(t).forEach((id,i)=>{const slot=udTeamSpriteSlot(id,'entities',editable,i);if(i<2){slot.dataset.starter=String(i+1);slot.title+=(i===0?' · Inicial Singles/Doubles':' · Inicial Doubles');}chars.append(slot);});
+ const items=document.createElement('div');items.className='ud-team-item-grid';items.dataset.format=udTeamFormat(t);
  udTeamFullItems(t).forEach((id,i)=>items.append(udTeamSpriteSlot(id,'items',editable,i)));
  visual.append(chars,items);return visual;
 }
@@ -69,10 +77,12 @@ function udTeamSearchMatch(t,q){
  return names.some(n=>fold(n).includes(fold(q)));
 }
 function udRenderBuilder(){
- const list=udSavedTeams().filter(t=>udTeamSearchMatch(t,$('udTeamSearch').value.trim()));
- const counter=$('udTeamCount');if(counter)counter.textContent=udSavedTeams().length+'/'+UD_TEAM_MAX;
+ const all=udSavedTeams(),formatTeams=all.filter(t=>udTeamFormat(t)===udBuilderFormat);
+ const list=formatTeams.filter(t=>udTeamSearchMatch(t,$('udTeamSearch').value.trim()));
+ const counter=$('udTeamCount');if(counter)counter.textContent=formatTeams.length+'/'+udFormatCap(udBuilderFormat);
+ for(const button of document.querySelectorAll('[data-ud-team-format]'))button.setAttribute('aria-pressed',String(button.dataset.udTeamFormat===udBuilderFormat));
  const root=$('udTeamCards');root.replaceChildren();
- if(!list.length){const el=document.createElement('p');el.className='ud-team-team-empty';el.textContent=udSavedTeams().length?'No hay equipos que coincidan.':'Todavía no tenés equipos guardados.';root.append(el);}
+ if(!list.length){const el=document.createElement('p');el.className='ud-team-team-empty';el.textContent=formatTeams.length?'No hay equipos que coincidan.':'Todavía no tenés equipos guardados.';root.append(el);}
  for(const t of list){const card=document.createElement('article');card.className='ud-team-card';
    const name=document.createElement('h3');name.textContent=t.name;card.append(name);
    const content=document.createElement('div');content.className='ud-team-card-content';content.append(udTeamVisual(t));
@@ -83,7 +93,7 @@ function udRenderBuilder(){
    content.append(actions);card.append(content);root.append(card);
  }
  window.UDSprites?.mount(root);
- const create=$('udTeamCreate');create.disabled=udSavedTeams().length>=UD_TEAM_MAX;
+ const create=$('udTeamCreate');create.disabled=udCountFormat(all,'normal')>=UD_TEAM_MAX&&udCountFormat(all,'quick')>=UD_QUICK_TEAM_MAX;
  create.title='';
 }
 function udShowBuilder(){
@@ -91,12 +101,14 @@ function udShowBuilder(){
  $('udTeamListView').classList.remove('hidden');$('udTeamEditView').classList.add('hidden');
  $('udTeamSearch').value='';udRenderTeamSelectors();udRenderBuilder();
 }
-function udBuilderOpenEdit(name=null){
+function udBuilderOpenEdit(name=null,format=udBuilderFormat){
  const previous=name?udSavedTeams().find(t=>t.name===name):null;
  if(name&&!previous)return;
- if(!previous&&udSavedTeams().length>=UD_TEAM_MAX)return udBuilderMessage('Máximo de cinco equipos.');
- udBuilderEditing=previous?.name||null;
- udBuilderDraft={name:previous?.name||'',ids:udTeamFullIds(previous),items:udTeamFullItems(previous)};
+ format=previous?udTeamFormat(previous):format;
+ if(!previous&&udCountFormat(udSavedTeams(),format)>=udFormatCap(format))return udBuilderMessage('Límite de equipos alcanzado.');
+ udBuilderFormat=format;udBuilderEditing=previous?.name||null;
+ const source=previous||{format};
+ udBuilderDraft={name:previous?.name||'',format,ids:udTeamFullIds(source),items:udTeamFullItems(source)};
  $('udBuilderName').value=udBuilderDraft.name;
  $('udTeamEditHeading').textContent=previous?'Editar equipo':'Crear nuevo equipo';
  $('udTeamListView').classList.add('hidden');$('udTeamEditView').classList.remove('hidden');
@@ -104,7 +116,7 @@ function udBuilderOpenEdit(name=null){
 }
 function udRenderBuilderEdit(){
  if(!udBuilderDraft)return;
- $('udTeamEditCount').textContent=udTeamCharacterIds(udBuilderDraft).length+' / 8 personajes · '+udTeamConsumableIds(udBuilderDraft).length+' / 3 consumibles';
+ $('udTeamEditCount').textContent=udTeamCharacterIds(udBuilderDraft).length+' / '+udFormatSlots(udBuilderDraft)+' personajes · '+udTeamConsumableIds(udBuilderDraft).length+' / '+udFormatItems(udBuilderDraft)+' consumibles';
  const visual=udTeamVisual(udBuilderDraft,true);
  $('udBuilderSlots').replaceWith(visual.children[0]);$('udBuilderObjects').replaceWith(visual.children[0]);
  const slots=$('udTeamEditView').querySelector('.ud-team-slot-grid');slots.id='udBuilderSlots';
@@ -139,10 +151,10 @@ function udBuilderSave(){
  if(ids.length===0&&items.length===0)return udBuilderEditMessage('Añadí al menos un personaje o consumible antes de guardar.');
  if(new Set(ids).size!==ids.length||new Set(items).size!==items.length)return udBuilderEditMessage('No se pueden repetir personajes ni consumibles.');
  if(existing.some(t=>t.name.toLowerCase()===name.toLowerCase()&&t.name!==udBuilderEditing))return udBuilderEditMessage('Ya existe un equipo con ese nombre.');
- if(!udIsTeamComplete(udBuilderDraft)&&!confirm('Tu equipo no está completo, por lo que no podrás usarlo en combates.\n\n¿Querés guardarlo igualmente?'))return;
+ if(!udIsFormatComplete(udBuilderDraft)&&!confirm('Tu equipo no está completo, por lo que no podrás usarlo en combates.\n\n¿Querés guardarlo igualmente?'))return;
  const next=existing.filter(t=>t.name!==udBuilderEditing);
- if(next.length>=UD_TEAM_MAX)return udBuilderEditMessage('Máximo de cinco equipos.');
- const saved={name,ids:udTeamFullIds(udBuilderDraft),items:udTeamFullItems(udBuilderDraft)};next.push(saved);
+ if(udCountFormat(next,udBuilderDraft.format)>=udFormatCap(udBuilderDraft.format))return udBuilderEditMessage('Límite de equipos alcanzado.');
+ const saved={name,format:udBuilderDraft.format,ids:udTeamFullIds(udBuilderDraft),items:udTeamFullItems(udBuilderDraft)};next.push(saved);
  const wasSelected=!!udBuilderEditing && localStorage.getItem(udSelectedKey)===udBuilderEditing;
  if(wasSelected){
    if(udIsTeamComplete(saved))localStorage.setItem(udSelectedKey,name);
@@ -155,12 +167,13 @@ function udBuilderSave(){
  udPersistSavedTeams(next,'Equipo guardado.');
 }
 function udBuilderDuplicate(name){
- const list=udSavedTeams();if(list.length>=UD_TEAM_MAX)return udBuilderMessage('Máximo de cinco equipos.');
+ const list=udSavedTeams();
  const original=list.find(t=>t.name===name);if(!original)return;
+ if(udCountFormat(list,udTeamFormat(original))>=udFormatCap(udTeamFormat(original)))return udBuilderMessage('Límite de equipos alcanzado.');
  let suffix=' (copia)',n=2,copyName='';
  do{copyName=name.slice(0,36-suffix.length).trimEnd()+suffix;if(!list.some(t=>t.name.toLowerCase()===copyName.toLowerCase()))break;suffix=` (copia ${n++})`;}while(n<=99);
  if(list.some(t=>t.name.toLowerCase()===copyName.toLowerCase()))return udBuilderMessage('No se puede generar un nombre para la copia.');
- udPersistSavedTeams([...list,{name:copyName,ids:udTeamFullIds(original),items:udTeamFullItems(original)}],'Equipo duplicado.');
+ udPersistSavedTeams([...list,{name:copyName,format:udTeamFormat(original),ids:udTeamFullIds(original),items:udTeamFullItems(original)}],'Equipo duplicado.');
 }
 function udBuilderDelete(name){
  if(!confirm('¿Eliminar el equipo "'+name+'"? Esta acción no se puede deshacer.'))return;
@@ -174,7 +187,10 @@ function udBuilderCancel(){
 }
 $('udHomeTeams').onclick=udShowBuilder;
 $('udBuilderBack').onclick=()=>{udBuilderClosePicker();$('teamBuilder').classList.add('hidden');$('home').classList.remove('hidden');};
-$('udTeamCreate').onclick=()=>udBuilderOpenEdit();
+for(const button of document.querySelectorAll('[data-ud-team-format]'))button.onclick=()=>{udBuilderFormat=button.dataset.udTeamFormat;udRenderBuilder();};
+$('udTeamCreate').onclick=()=>{const list=udSavedTeams();for(const b of document.querySelectorAll('[data-ud-create-format]'))b.disabled=udCountFormat(list,b.dataset.udCreateFormat)>=udFormatCap(b.dataset.udCreateFormat);$('udTeamFormatPicker').showModal();};
+for(const button of document.querySelectorAll('[data-ud-create-format]'))button.onclick=()=>{$('udTeamFormatPicker').close();udBuilderOpenEdit(null,button.dataset.udCreateFormat);};
+$('udTeamFormatClose').onclick=()=>$('udTeamFormatPicker').close();
 $('udTeamSearch').oninput=udRenderBuilder;
 $('udBuilderSave').onclick=udBuilderSave;
 $('udBuilderCancel').onclick=udBuilderCancel;

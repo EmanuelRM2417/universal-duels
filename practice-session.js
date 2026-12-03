@@ -96,9 +96,11 @@ export function advancePractice(session,operation,payload,{catalog,chart={},now=
   } else if(operation==='turn'){
     if(session.phase!=='action')throw Error('Primero seleccioná las sustituciones.');
     const user=validateOrders(session,payload?.order,catalog);
-    const ai=choosePracticeActions({battle:session.lastState,catalog,chart,side:'right',difficulty:session.difficulty,random});
+    const ai=choosePracticeActions({battle:session.lastState,catalog,chart,side:'right',difficulty:session.difficulty,random,lastItemRound:session.lastBotItemRound??-Infinity});
     session.leftOrders.push(user);session.rightOrders.push(ai);
+    const oldItemCount=session.lastState.usedItems?.right?.length||0;
     const r=run(session,catalog,chart,session.round);updateState(session,r);
+    if((r.usedItems?.right?.length||0)>oldItemCount)session.lastBotItemRound=session.round;
     const outcome=practiceOutcome(r);
     if(outcome){session.status='finished';session.phase='finished';session.outcome=outcome;}
     else {

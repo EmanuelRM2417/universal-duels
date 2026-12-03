@@ -1,16 +1,16 @@
 /* Alpha 0.7: first-run playable onboarding and Google Identity Services. */
 (()=>{
  const $=id=>document.getElementById(id),gate=$('udAuthGate'),name=$('udAccountName'),status=$('udAuthStatus');
- let account=null,accessGranted=false,tutorialRunning=false,mandatory=false;
+ let account=null,accessGranted=false,tutorialRunning=false,mandatory=false,limited=false;
  const GUEST_SESSION_KEY='ud-alpha08-guest-session-active';
  function rememberedGuest(){try{return localStorage.getItem(GUEST_SESSION_KEY)==='1';}catch{return false;}}
  function rememberGuest(active){try{if(active)localStorage.setItem(GUEST_SESSION_KEY,'1');else localStorage.removeItem(GUEST_SESSION_KEY);}catch{}}
  window.udMandatoryTutorial=false;
  function setStatus(text){status.textContent=text;}
- function showGate(){gate.hidden=false;$('udAccountBar').hidden=true;}
+ function showGate(){if(limited)return;gate.hidden=false;$('udAccountBar').hidden=true;}
  function accountBar(){gate.hidden=true;$('udAccountBar').hidden=false;$('udAccountEditNick').hidden=!account;name.textContent=account?'@'+(account.nick||account.name)+' · '+account.id:'Invitado';if(account&&$('name')){$('name').value=account.nick||account.name;$('name').readOnly=true;}else if($('name'))$('name').readOnly=false;}
  function allowPlay(){window.udAccountReady?.(account);accessGranted=true;window.udAuthAllowed=true;window.udMandatoryTutorial=false;accountBar();window.udRejoinRoom?.();}
- function tutorial(required){gate.hidden=true;mandatory=!!required;tutorialRunning=true;window.udMandatoryTutorial=mandatory;
+ function tutorial(required){if(limited)return;gate.hidden=true;mandatory=!!required;tutorialRunning=true;window.udMandatoryTutorial=mandatory;
    window.udOpenEmbed?.('tutorial');$('udEmbeddedClose').hidden=mandatory;
  }
  window.udStartTutorial=(required=false)=>tutorial(required);
@@ -25,8 +25,8 @@
    window.udCloseEmbed?.();allowPlay();
  }
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('udEmbeddedFrame').contentWindow&&['ud-tutorial-complete','ud-tutorial-skip'].includes(e.data?.type))finalize();});
- $('udGuestButton').addEventListener('click',()=>{account=null;rememberGuest(true);tutorial(true);});
- $('udAccountLogout').addEventListener('click',async()=>{if(account)try{await json('/api/auth/logout',{method:'POST'});}catch{}account=null;rememberGuest(false);window.udAccountReady?.(null);accessGranted=false;window.udAuthAllowed=false;showGate();});
+ $('udGuestButton').addEventListener('click',()=>{if(limited)return;account=null;rememberGuest(true);tutorial(true);});
+ $('udAccountLogout').addEventListener('click',async()=>{if(limited)return;if(account)try{await json('/api/auth/logout',{method:'POST'});}catch{}account=null;rememberGuest(false);window.udAccountReady?.(null);accessGranted=false;window.udAuthAllowed=false;showGate();});
  async function renderGoogle(clientId){
    if(!clientId){setStatus('El Worker publicado no está recibiendo GOOGLE_CLIENT_ID. Revisá que la variable esté en Main (no Editor ni Preview), en el entorno de producción, y que los cambios se hayan desplegado.');return;}
    const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;
@@ -60,7 +60,7 @@
  }
  $('udAccountEditNick')?.addEventListener('click',()=>$('udStatsOpen')?.click());
  $('udStatsOpen')?.addEventListener('click',async()=>{
-   statsPanel.hidden=false;statsStatus.textContent='';$('udStatsIdentity').textContent='';$('udStatsContent').replaceChildren();
+   if(limited)return;statsPanel.hidden=false;statsStatus.textContent='';$('udStatsIdentity').textContent='';$('udStatsContent').replaceChildren();
    $('udStatsNick').value=account?.nick||'';
    $('udStatsNick').disabled=!account;$('udStatsSaveNick').disabled=!account;
    if(!account){statsStatus.textContent='Iniciá sesión con Google para guardar estadísticas y asignar un ID único.';return;}
@@ -85,6 +85,14 @@
    gate.hidden=true;
    try{
      const me=await json('/api/auth/me');
+     if(me.limitedAccess===true){
+       limited=true;window.udLimitedAccess=true;account=null;allowPlay();
+       // Do not mark a permanent guest login or touch an existing account.
+       $('udAccountBar').hidden=true;
+       for(const id of ['udTutorialOpen','udStatsOpen','udAccountLogout','udAccountEditNick']){const el=$(id);if(el)el.hidden=true;}
+       const profile=$('udProfileOpen');if(profile){profile.disabled=true;profile.removeAttribute?.('title');profile.setAttribute('aria-label','Universal Duels');}
+       window.udEnableLimitedModes?.();return;
+     }
      if(me.user){
        account=me.user;rememberGuest(false);
        if(account.tutorialComplete){allowPlay();return;}

@@ -2,7 +2,17 @@
 (()=>{'use strict';
  const stage=document.getElementById('home'),play=document.getElementById('udMenuPlay'),panel=document.getElementById('udPlayPanel');
  if(!stage||!play||!panel)return;
- play.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!opening;play.setAttribute('aria-expanded',String(opening));if(opening)document.getElementById('name')?.focus();});
+ play.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!opening;play.setAttribute('aria-expanded',String(opening));if(opening){if(window.udLimitedAccess)document.getElementById('udLimitedPractice')?.focus();else document.getElementById('name')?.focus();}});
+ const choices=document.getElementById('udLimitedModeChoices'),roomFields=document.getElementById('udPrivateRoomFields'),heading=document.getElementById('udModeHeading');
+ window.udEnableLimitedModes=()=>{
+   play.textContent='Modos de juego';heading.textContent='Modos de juego';choices.hidden=false;roomFields.hidden=true;
+   document.getElementById('udHomePractice').hidden=true;document.getElementById('udLimitedNotice').hidden=false;
+ };
+ document.getElementById('udLimitedPractice')?.addEventListener('click',()=>window.udOpenEmbed?.('practice'));
+ document.getElementById('udLimitedPrivate')?.addEventListener('click',()=>{roomFields.hidden=!roomFields.hidden;if(!roomFields.hidden)document.getElementById('name')?.focus();});
+ if(window.udLimitedAccess)window.udEnableLimitedModes();
+ // Published menu art remains optional: the original text is the fallback.
+ fetch('/api/beta-assets',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{for(const [id,asset] of [['udLimitedPractice','practice'],['udLimitedPrivate','private']]){const button=document.getElementById(id),src=data?.assets?.[asset];if(button&&typeof src==='string'&&src.startsWith('/api/beta-assets/'+asset+'?')){const image=document.createElement('img');image.alt='';image.src=src;image.className='ud-beta-mode-icon';image.onerror=()=>image.remove();button.prepend(image);}}}).catch(()=>{});
  const backdrop=stage.querySelector('.ud-menu-backdrop');
  let lastSceneId='',running=0;
  function preload(url){return new Promise(resolve=>{const image=new Image();image.onload=()=>resolve(true);image.onerror=()=>resolve(false);image.src=url;});}
