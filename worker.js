@@ -1,3 +1,4 @@
+import {betaAssetsEditorApi} from './beta-assets.js';
 import { slowGif } from './idle-gif.js';
 import { menuScenesEditorApi } from './menu-scenes.js';
 import { validateDefinition } from "./catalog-validation.js";
@@ -141,6 +142,7 @@ export default {
         }, 500);
       }
 
+      if(url.pathname==='/editor-api/beta-assets'||url.pathname.startsWith('/editor-api/beta-assets/'))return await betaAssetsEditorApi(request,env,url);
       if(url.pathname==='/editor-api/menu-scenes'||url.pathname.startsWith('/editor-api/menu-scenes/'))return await menuScenesEditorApi(request,env,url);
 
       // El panel de monitoreo sólo es accesible tras verificar Cloudflare Access.

@@ -89,6 +89,9 @@ function meets(cond,user,target,state){
       const count=streakCounter(checked,mode,checked===user?moveId:null);
       return count>=Math.max(0,Number(min)||0)&&(max===''||count<=Number(max));
     }
+    // Match the actual executing attack, never a stale previous move or the other combatant.
+    case'used_move_type':return !!checked&&state.usedAttackContext?.actor===checked&&state.usedAttackContext.move?.definition?.type===v;
+    case'used_move_category':return !!checked&&state.usedAttackContext?.actor===checked&&state.usedAttackContext.move?.definition?.category===v;
     case'in_doubles':return state.mode==='doubles';
     case'going_to_switch':return !!checked&&state.plannedSwitches?.has(checked);
     case'first_turn_in_field':return !!checked&&checked.hp>0&&state.active[actorSide(checked)]?.includes(checked.teamIndex)&&state.round===(checked.firstFullRound??1);
@@ -196,7 +199,7 @@ function performSecondaryAttack(rule,user,contextTarget,state,depth,sourceOverri
   if(spec.type!=='neutral'&&!state.chart?.[spec.type]&&!['fuego','agua','planta','roca','rayo','hielo','viento','espectro','divinidad','mente','agilidad','guerra','valor','luz','oscuridad','veneno','dragon','metal','tecnologia','encanto'].includes(spec.type))return;
   state.extraAttackDepth=(state.extraAttackDepth||0)+1;
   state.extraAttacksThisRound=(state.extraAttacksThisRound||0)+1;
-  const saveKeys=['currentSourceName','currentSourceId','currentSourceKind','currentSourceActor','currentSourceOwnerSide','currentSourceOwnerIndex','currentRuleEvent','currentRuleKey','currentReceivedMove','currentAttackActor','currentAttackMove','attackModifiers','forceMiss','preventAction','lastDamage','damageBonus'];
+  const saveKeys=['currentSourceName','currentSourceId','currentSourceKind','currentSourceActor','currentSourceOwnerSide','currentSourceOwnerIndex','currentRuleEvent','currentRuleKey','currentReceivedMove','currentAttackActor','currentAttackMove','usedAttackContext','attackModifiers','forceMiss','preventAction','lastDamage','damageBonus'];
   const prior=Object.fromEntries(saveKeys.map(k=>[k,state[k]]));
   const source=sourceOverride||state.currentSourceName||'Efecto';
   const recipients=targetSet(spec.target||rule.target||'target',user,contextTarget,state).filter(t=>t?.hp>0);
@@ -205,6 +208,7 @@ function performSecondaryAttack(rule,user,contextTarget,state,depth,sourceOverri
   try{
     const definition={...spec};state.currentAttackActor=user;
     state.currentAttackMove={id:`secondary-${state.extraAttacksThisRound}`,name:source,definition};
+    state.usedAttackContext={actor:user,move:state.currentAttackMove};
     state.attackModifiers={power:[],accuracy:[],critical:[],final:[]};state.forceMiss=false;state.damageBonus=0;
     state.currentSourceName=source;state.currentSourceKind='impacto-secundario';state.currentSourceId=state.currentAttackMove.id;
     state.currentSourceActor=user.name;state.currentSourceOwnerSide=user.side;state.currentSourceOwnerIndex=user.teamIndex;
@@ -595,6 +599,12 @@ function restrictedMove(effect,move){
   return categories.includes(definition.category)||types.includes(definition.type);
 }
 function executeMove(attacker,move,orderTarget,state,switchChoice=null){
+  const previous=state.usedAttackContext;
+  state.usedAttackContext={actor:attacker,move};
+  try{return executeMoveWithContext(attacker,move,orderTarget,state,switchChoice);}
+  finally{state.usedAttackContext=previous;}
+}
+function executeMoveWithContext(attacker,move,orderTarget,state,switchChoice=null){
   ensureActorRuntime(attacker);const d=move.definition;if(attacker.hp<=0||!state.active[actorSide(attacker)].includes(attacker.teamIndex)||state.invalidatedTurnActors?.has(attacker))return;
   if((attacker.cooldowns[move.id]||0)>0){state.log.push(`${battleLogName(attacker)} no puede usar ${move.name}: quedan ${attacker.cooldowns[move.id]} turnos de cooldown.`);return;}
   if([...(attacker.effects||[]),...(attacker.environmentMoveRestrictions||[])].some(e=>e.id==='restrict_moves'&&!ownerSuppressed(e,state,attacker)&&restrictedMove(e,move))){state.log.push(`${battleLogName(attacker)} no puede usar ${move.name}: movimiento restringido.`);return;}

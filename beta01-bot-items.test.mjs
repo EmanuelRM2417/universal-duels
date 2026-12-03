@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {choosePracticeActions} from './practice-ai.js';
+const unit=(id,slot,hp=100)=>({id,activeSlot:slot,teamIndex:slot,hp,maxHp:100,types:['agua'],stages:{},effects:[]});
+const rule=(type,value,target='self')=>({event:'manual',target,chance:100,action:{type,value}});
+const catalog={entities:Object.fromEntries(['a','b','c','d'].map(id=>[id,{id,definition:{moveIds:['hit'],uniqueMoveId:'hit'}}])),moves:{hit:{id:'hit',definition:{power:40,category:'physical',targeting:'single',type:'agua'}}},items:{apple:{definition:{rules:[rule('heal',35)]}},laser:{definition:{rules:[rule('damage',30,'enemy_team')]}},shield:{definition:{rules:[rule('adjust_received_damage',25)]}}}};
+const battle={mode:'singles',rounds:3,leftActive:[unit('a',0)],rightActive:[unit('b',0,30)],items:{right:['apple','laser','shield']},usedItems:{right:[]}};
+const choose=(b,difficulty='advanced',extra={})=>choosePracticeActions({battle:b,catalog,difficulty,random:()=>0,...extra});
+assert.equal(choose(battle).item,'apple');
+assert.notEqual(choose({...battle,rightActive:[unit('b',0,100)]}).item,'apple');
+assert.notEqual(choose({...battle,usedItems:{right:['apple']}}).item,'apple');
+assert.equal(choose({...battle,rounds:0},'easy').item,undefined);
+assert.equal(choose(battle,'easy',{lastItemRound:3}).item,undefined);
+assert.ok(choose(battle,'easy',{lastItemRound:1}).item);
+assert.equal(choose({...battle,rightActive:[{...unit('b',0,30),effects:[{id:'block_items'}]}]}).item,undefined);
+const doubles={...battle,mode:'doubles',rightActive:[unit('b',0,30),unit('d',1,50)],leftActive:[unit('a',0),unit('c',1)]};
+assert.equal(choose(doubles).actions.filter(a=>a.item).length,1);
+console.log('Beta 0.1 bot consumables: heal when wounded, avoid reuse, no turn-1 easy items, cadence, blocked items, one item per round.');

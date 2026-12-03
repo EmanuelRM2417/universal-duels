@@ -1,6 +1,6 @@
 // Validación de configuración, no balance automático. No muta el contenido.
 export const EVENTS = ['on_enter','on_death','on_enemy_ko','on_survive','turn_start','turn_end','round_end','on_attack','on_hit','on_miss','on_damage_taken','on_receive_attack','on_dodge','on_ally_ko','manual','manual_doubles','on_status','on_condition','on_status_applied'];
-export const CONDITIONS = ['always','hp_below','hp_above','hp_full','weather_is','field_is','scenario_is','has_status','enemy_defeated','has_type','was_hit_by_type','received_move_type','received_move_category','stat_below','streak_count','in_doubles','going_to_switch','first_turn_in_field'];
+export const CONDITIONS = ['always','hp_below','hp_above','hp_full','weather_is','field_is','scenario_is','has_status','enemy_defeated','has_type','was_hit_by_type','received_move_type','received_move_category','used_move_type','used_move_category','stat_below','streak_count','in_doubles','going_to_switch','first_turn_in_field'];
 export const TARGETS = ['self','target','attacker','ally','ally_team','enemy_team','all','all_active','enemy_direct','enemy_inverse'];
 export const ACTIONS = ['damage','heal','resurrect','stat_change','clear_stat_changes','block_stat_changes','apply_status','remove_status','apply_effect','remove_effect','set_weather','set_field','set_scenario','environment_immunity','prevent_environment','suppress_abilities','restrict_moves','modify_active_cooldowns','cooldown_on_use','heal_from_damage','damage_from_damage','heal_from_received_damage','damage_from_received_damage','immunity','damage_multiplier','adjust_received_damage','switch_character','survive','modify_move_power','modify_move_accuracy','modify_move_critical','final_damage','block_status','effect_immunity','force_miss','do_nothing','attack','block_items','swap_positions','heal_over_time','move_first','move_last','roulette','effect_group','prevent_moving'];
 const TYPES = ['fuego','planta','roca','hielo','rayo','metal','guerra','mente','encanto','espectro','divinidad','luz','oscuridad','viento','dragon','agua','veneno','tecnologia','agilidad','valor'];
@@ -24,6 +24,8 @@ function condition(c, prefix){
  if(c.type==='stat_below' && !(c.value!=='' && within(Number(c.value),0,10000))) fail(prefix+': la Velocidad límite debe ser un número válido.');
  if(['weather_is','field_is','scenario_is','has_status'].includes(c.type) && c.value!=='' && c.value!==null && c.value!==undefined && !slug(c.value)) fail(prefix+': se necesita un ID válido.');
  if(['has_type','was_hit_by_type','received_move_type'].includes(c.type) && !TYPES.includes(c.value)) fail(prefix+': tipo desconocido.');
+ if(c.type==='used_move_type' && !ATTACK_TYPES.includes(c.value)) fail(prefix+': tipo del ataque usado inválido.');
+ if(c.type==='used_move_category' && !['physical','special','status'].includes(c.value)) fail(prefix+': clase del ataque usado inválida.');
  if(c.type==='received_move_category' && !['physical','special','status'].includes(c.value)) fail(prefix+': clase del movimiento recibido inválida.');
 }
 export function validateRules(definition,category,depth=0){
