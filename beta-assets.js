@@ -1,5 +1,5 @@
 // Private drafts and explicitly published Beta menu/portal assets.
-export const BETA_ASSET_IDS=Object.freeze(['casual','practice','private','quick','normal','singles','doubles','portal']);
+export const BETA_ASSET_IDS=Object.freeze(['casual','practice','private','quick','normal','singles','doubles','portal','mass']);
 export const BETA_ASSET_KEY='public-v1:beta-assets';
 const prefix='/editor-api/beta-assets',draftKey=id=>'beta01:assets:draft:'+id,MAX=8*1024*1024;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});

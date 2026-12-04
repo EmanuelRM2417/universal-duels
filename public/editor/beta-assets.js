@@ -1,7 +1,7 @@
 (()=>{'use strict';
  const root=document.getElementById('udBetaAssets');if(!root)return;
  const $=id=>document.getElementById(id),grid=$('udBetaAssetsGrid'),status=$('udBetaAssetsStatus'),apply=$('udBetaAssetsApply'),api='/editor-api/beta-assets';
- const labels={casual:'Partida casual',practice:'Partida de práctica',private:'Partida privada',quick:'Partida rápida',normal:'Partida normal',singles:'Singles',doubles:'Doubles',portal:'Portal de invocación'};
+ const labels={casual:'Partida casual',practice:'Partida de práctica',private:'Partida privada',quick:'Partida rápida',normal:'Partida normal',singles:'Singles',doubles:'Doubles',portal:'Portal de invocación',mass:'Masa cósmica'};
  let revision=null,loading=false;
  const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  async function request(path,options){const res=await fetch(api+path,{cache:'no-store',...options}),data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'No se pudo completar.');return data;}
