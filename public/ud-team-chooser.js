@@ -5,7 +5,7 @@ function isComplete(t,catalog){return !!t&&Array.isArray(t.ids)&&Array.isArray(t
 function create(opts){
  const root=document.getElementById(opts.mount);if(!root)return null;
  const catalog=()=>opts.catalog(), rev=()=>opts.revision()||'';
- const count=opts.format==='quick'?5:8,itemCount=opts.format==='quick'?2:3;
+ const count=opts.format==='quick'?4:8,itemCount=opts.format==='quick'?3:3;
  const draft={ids:Array(count).fill(null),items:Array(itemCount).fill(null)};
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const src=(id,kind)=>{const c=catalog();const o=c?.[kind==='items'?'items':'entities']?.[id],sprite=o?.definition?.spriteId;

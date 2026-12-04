@@ -149,13 +149,14 @@ function inflictDamage(target,amount,state,source='move'){
   if(before<=0||amount<=0)return 0;
   if(state.story){
     const enemySource=state.damageCauserSide===1||(state.damageCauserSide==null&&state.currentSourceKind&&state.currentSourceOwnerSide!==undefined&&sideIndex(state.currentSourceOwnerSide)===1);
-    if(target.side==='left'&&enemySource)amount=Math.max(1,integer(amount*state.story.waves[state.story.wave].damage));
+    if(target.side==='left'&&enemySource){const a=state.usedAttackContext?.actor||state.teams[1][state.currentSourceOwnerIndex];const wave=state.story.waves[state.story.wave];const factor=wave.boss&&a?.side==='right'&&a?.teamIndex===state.story.bossIndex&&state.story.bossPhase===4?2:wave.damage;amount=Math.max(1,integer(amount*factor));}
     const playerSource=state.damageCauserSide===0||(state.damageCauserSide==null&&state.currentSourceKind&&state.currentSourceOwnerSide!==undefined&&sideIndex(state.currentSourceOwnerSide)===0);
     if(target.side==='right'&&playerSource)amount=Math.max(1,integer(amount*1.25));
     // Preserve KOs except when losing the final playable ally would end the introduction.
     if(target.side==='left'&&(state.story.stage===1||state.teams[0].filter(a=>a.hp>0).length===1))amount=Math.min(amount,Math.max(0,before-1));
     if(amount<=0)return 0;
   }
+  if(state.story?.waves[state.story.wave]?.boss&&target.side==='right'&&target.teamIndex===state.story.bossIndex&&state.story.bossPhase<4)amount=Math.min(amount,Math.max(0,before-1));
   const lethal=amount>=before;
   if(lethal){
     // Las habilidades neutralizadas no participan; las protecciones por efectos sí.
@@ -746,7 +747,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   mode=mode==='doubles'?'doubles':'singles';if(!Number.isInteger(turns)||turns<0||turns>300)throw Error('Rondas entre 0 y 300.');if(!Array.isArray(randomTape)||randomTape.length>30000||randomTape.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0||v>=1))throw Error('Historial RNG inválido.');
   const tape=randomTape.slice();let cursor=resume&&tape.length>=resume.randomCursor?resume.randomCursor:0;const fresh=typeof randomSource==='function'?randomSource:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;const random=()=>{if(cursor<tape.length)return tape[cursor++];const v=fresh();if(!Number.isFinite(v)||v<0||v>=1)throw Error('RNG inválido.');tape.push(v);cursor++;return v;};
   const load=(id,side,teamIndex)=>{const e=catalog.entities[id];if(!e)throw Error('Entidad no encontrada: '+id);const d=e.definition,moves=[...(d.moveIds||[]),d.uniqueMoveId].map(mid=>{const m=catalog.moves[mid];if(!m)throw Error('Ataque inexistente: '+mid);return m;}),abilities=[d.globalAbilityId,d.uniqueAbilityId].map(aid=>{const a=catalog.abilities[aid];if(!a)throw Error('Habilidad inexistente: '+aid);return a;});return actor(e,moves,abilities,side,teamIndex);};
-  const parseTeam=(value,single,side)=>{const ids=value===undefined?[single]:value;if(!Array.isArray(ids)||ids.length<1||ids.length>8||ids.some(id=>typeof id!=='string')||new Set(ids).size!==ids.length)throw Error('El equipo '+side+' debe tener entre 1 y 8 entidades diferentes.');if(mode==='doubles'&&ids.length<2&&!story)throw Error('Doubles requiere al menos dos entidades por equipo.');return ids;};
+  const parseTeam=(value,single,side)=>{const ids=value===undefined?[single]:value;if(!Array.isArray(ids)||ids.length<1||ids.length>8||ids.some(id=>typeof id!=='string')||(!story||!resume)&&new Set(ids).size!==ids.length)throw Error('El equipo '+side+' debe tener entre 1 y 8 entidades diferentes.');if(mode==='doubles'&&ids.length<2&&!story)throw Error('Doubles requiere al menos dos entidades por equipo.');return ids;};
   const ids=[parseTeam(leftTeam,left,'izquierdo'),parseTeam(rightTeam,right,'derecho')];
   const validateItemIds=(value,label)=>{if(!Array.isArray(value)||value.length>3||new Set(value).size!==value.length||value.some(id=>typeof id!=='string'||!catalog.items?.[id]))throw Error('Consumibles inválidos del equipo '+label+'.');return [...value];};
   const itemLists=resume?.itemLists?structuredClone(resume.itemLists):[validateItemIds(leftItems,'izquierdo'),validateItemIds(rightItems,'derecho')];
@@ -755,6 +756,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   const teams=resume?structuredClone(resume.teams):ids.map((arr,s)=>arr.map((id,i)=>load(id,s,i)));
   if(teams.length!==2||teams.some((t,i)=>t.length!==ids[i].length||t.some((a,j)=>a.id!==ids[i][j])))throw Error('Equipo incompatible con checkpoint.');
   const narrative=story?structuredClone(resume?.story||{...story,wave:0,forcedDone:[],requiredId:null,lockSwitch:false}):null;
+  if(narrative?.waves[narrative.wave]?.boss&&narrative.bossIndex==null){narrative.bossIndex=teams[1].findIndex(a=>a.id==='elemental-de-divinidad');narrative.bossPhase=1;}
   const count=narrative?.waves[0]?.activeCount|| (mode==='doubles'?2:1);
   const active=resume?structuredClone(resume.active):(mode==='doubles'?[[0,1],Array.from({length:Math.min(count,ids[1].length)},(_,i)=>i)]:[[0],[0]]);
   const scaleStoryEnemy=(a,wave)=>{a.maxHp=Math.max(1,integer(a.maxHp*wave.hp));a.hp=a.maxHp;};
@@ -941,9 +943,19 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   const replacementHistory=[leftReplacements,rightReplacements];
   const requiredSlots=s=>{if(!remaining(s)||(s===0&&state.story?.lockSwitch))return [];const koSlots=active[s].map((idx,slot)=>({slot,a:teams[s][idx]})).filter(x=>!x.a||x.a.hp<=0).map(x=>x.slot);const forced=state.forcedSwitches.filter(f=>sideIndex(f.side)===s&&active[s][Number(f.slot)]===f.targetTeamIndex).map(f=>Number(f.slot));return [...new Set([...koSlots,...forced])].sort((a,b)=>a-b);};
   const applyReplacementForRound=(s,round)=>{const required=requiredSlots(s);if(!required.length)return;const raw=replacementHistory[s]?.[round-1],choices=Array.isArray(raw)?raw:raw?.choices;if(!Array.isArray(choices))return;for(const slot of required){const c=choices.find(x=>Number(x.slot)===slot);if(!c)continue;switchTo(s,slot,Number(c.teamIndex),true,'Relevo');}};
+  const storyBossPhases=()=>{
+    const n=state.story;if(!n?.waves[n.wave]?.boss)return;
+    const boss=teams[1][n.bossIndex];if(!boss||boss.hp<=0)return;
+    const raise=(stat)=>{const old=boss.stages[stat]||0;boss.stages[stat]=10;if(old<10){state.log.push(statChangeText(boss,stat,10-old));state.pushVisualUnit(boss);}};
+    const pct=boss.hp/boss.maxHp;
+    if(pct<=.75&&n.bossPhase<2){n.bossPhase=2;state.log.push('El elemental acelera.');raise('speed');}
+    if(pct<=.5&&n.bossPhase<3){n.bossPhase=3;state.log.push('El elemental invoca dos fragmentos de divinidad.');for(let j=0;j<2;j++){const a=load('elemental-de-divinidad',1,teams[1].length);scaleStoryEnemy(a,{hp:2});a.name+=' · Fragmento '+(j+1);teams[1].push(a);active[1].push(a.teamIndex);state.log.push(a.name+' entra al campo.');state.pushVisualUnit(a,'switch');enter(1,active[1].length-1);}}
+    if(pct<=.25&&n.bossPhase<4){n.bossPhase=4;state.log.push('¡El elemental de divinidad ha enfurecido!');for(const stat of STAT_KEYS)raise(stat);}
+  };
   const storyAfterRound=()=>{
     if(!state.story)return;
     const n=state.story;
+    storyBossPhases();
     if(n.stage===1){
       for(const rule of n.forcedSwitches||[]){
         if(n.forcedDone.includes(rule.after)||!teams[1].some(a=>a.id===rule.after&&a.hp<=0))continue;
@@ -961,6 +973,7 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
       // New wave actors are not instantiated before the previous wave is defeated.
       for(const id of wave.ids){const a=load(id,1,teams[1].length);scaleStoryEnemy(a,wave);teams[1].push(a);}
       active[1]=Array.from({length:Math.min(wave.activeCount||2,wave.ids.length)},(_,i)=>offset+i);
+      if(wave.boss){n.bossIndex=offset;n.bossPhase=1;usedItems[0].length=0;state.armedItems=(state.armedItems||[]).filter(x=>x.s!==0);state.activeConsumableRules=state.activeConsumableRules.filter(x=>x.s!==0);}
       state.forcedSwitches=state.forcedSwitches.filter(f=>f.side!=='right');
       for(let slot=0;slot<active[1].length;slot++){const a=current(1,slot);state.log.push(a.name+' entra al campo.');state.pushVisualUnit(a,'switch');enter(1,slot);}
       if(wave.blessing){
@@ -975,8 +988,8 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
           const i=teams[0].findIndex(a=>a.id===n.guide);
           if(i>=0&&!active[0].includes(i)){const a=teams[0][i];a.hp=Math.max(1,a.hp);switchTo(0,0,i,true,'Relevo');}
         }
-        state.log.push('Hemos recibido una bendición directamente desde el Olimpo.');
-        if(b.gods)state.log.push('Somos más esta vez. La bendición no puede ser tan fuerte.');
+        state.log.push(b.gods?'Hermanos, unamos nuestras fuerzas. Que el Olimpo nos acompañe.':'Hemos recibido una bendición directamente desde el Olimpo.');
+        if(b.gods)state.log.push('Compartiremos el poder entre los tres.');
         for(const i of active[0]){
           const a=teams[0][i];if(!a)continue;const recovered=a.maxHp-a.hp;a.hp=a.maxHp;
           if(b.gods){state.log.push(a.name+' entra al campo.');state.pushVisualUnit(a,'switch');}
@@ -1154,13 +1167,20 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
       // el defensor expulsado no alcanza a atacar y activar su propio relevo.
       if(x.kind!==y.kind && (x.kind==='item'||y.kind==='item'))return x.kind==='item'?-1:1;
       if(x.actor===y.actor&&x.kind!==y.kind)return x.kind==='item'?-1:y.kind==='item'?1:0;const sx=effective(x.actor,'speed'),sy=effective(y.actor,'speed');return sx!==sy?sy-sx:(random()<.5?-1:1);});
+    const narrativeExtra=(a)=>{if(!a||a.hp<=0||!active[1].includes(a.teamIndex)||a.effects.some(e=>e.id==='movement_locked')||!remaining(0))return;const available=a.moves.filter(m=>(a.cooldowns[m.id]||0)<=0);const offensive=available.filter(m=>m.definition.category!=='status'&&Number(m.definition.power)>0);const pool=offensive.length?offensive:available;if(!pool.length)return;const target=active[0].map(i=>teams[0][i]).filter(x=>x.hp>0);const t=target[Math.floor(random()*target.length)];if(!t)return;executeMove(a,pool[Math.floor(random()*pool.length)],{side:'left',slot:active[0].indexOf(t.teamIndex)},state);state.resolveDeaths();};
+    let narrativeBossAttacks=0;
     for(const entry of actions){state.resolveDeaths();if(!remaining(0)||!remaining(1))break;
       if(state.invalidatedTurnActors.has(entry.actor)||!state.active[entry.s].includes(entry.actor.teamIndex)||entry.actor.hp<=0||state.forcedSwitches.some(f=>sideIndex(f.side)===entry.s&&f.targetTeamIndex===entry.actor.teamIndex))continue;
       if(entry.kind==='item')executeItem(entry);
       else if(entry.kind==='idle'){if(!state.autoEffectActorsThisRound.has(`${entry.s}:${entry.actor.teamIndex}`))state.log.push(`${battleLogName(entry.actor)} no hizo nada.`);}
       else if(entry.kind==='switch')switchTo(entry.s,entry.slot,entry.index,false,'Cambio');
-      else executeMove(entry.actor,entry.move,entry.target,state,entry.switchChoice);
+      else {const n=state.story;const boss=n?.waves[n.wave]?.boss?teams[1][n.bossIndex]:null;
+        if(entry.actor!==boss)executeMove(entry.actor,entry.move,entry.target,state,entry.switchChoice);
+        if(n){storyBossPhases();if(entry.s===0&&boss?.hp>0){narrativeExtra(boss);narrativeBossAttacks++;}}
+      }
     }
+    if(state.story?.waves[state.story.wave]?.boss&&!narrativeBossAttacks)narrativeExtra(teams[1][state.story.bossIndex]);
+    if(state.story?.stage===4&&state.story.wave===1)for(const i of [...active[1]])narrativeExtra(teams[1][i]);
     for(const entry of endItems)executeItem(entry);
     state.resolveDeaths();for(const a of state.allActive())if(a.hp>0){rulesFor(null,'on_status',a,firstOpponent(state,a),state);rulesFor(null,'turn_end',a,firstOpponent(state,a),state);}environmentTimed('turn_end');for(const a of state.allActive())if(a.hp>0)for(const e of a.effects.filter(e=>e.id==='heal_over_time')){const before=a.hp;a.hp=Math.min(a.maxHp,a.hp+integer(a.maxHp*percent(e.value)/100));if(a.hp>before){state.log.push(`${battleLogName(a)} recupera ${a.hp-before} PS por ${e.sourceName||'consumible'}.`);state.pushVisualUnit?.(a);}}for(const a of state.allActive())if(a.hp>0)rulesFor(null,'round_end',a,firstOpponent(state,a),state);environmentTimed('round_end');state.resolveDeaths();
     // Los contadores de ataque consecutivo se reinician si no hubo impacto ofensivo este turno.
@@ -1188,5 +1208,5 @@ export function simulate({left,right,leftTeam,rightTeam,leftItems=[],rightItems=
   return{...(includeCheckpoint?{checkpoint:{mode,...(state.story?{story:structuredClone(state.story)}:{}),round:played,teams:structuredClone(teams),active:structuredClone(active),
       weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,
       fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,lastDamage:state.lastDamage,deferredEffects:structuredClone(state.deferredEffects),
-      deathEvents:structuredClone(state.deathEvents),forcedSwitches:structuredClone(state.forcedSwitches),itemLists:structuredClone(state.itemLists),usedItems:structuredClone(state.usedItems),activeConsumableRules:structuredClone(state.activeConsumableRules),matchStats:structuredClone(state.matchStats),randomCursor:cursor}}:{}),ok:true,...(state.story?{story:{stage:state.story.stage,wave:state.story.wave,requiredId:state.story.requiredId,lockSwitch:state.story.lockSwitch,boss:!!state.story.waves[state.story.wave].boss,finisher:!!state.story.finisher}}:{}),mode,rounds:played,winner,winnerId:winner==='left'?leftActive[0]?.id:winner==='right'?rightActive[0]?.id:null,left:leftActive[0]||summary(teams[0][0]),right:rightActive[0]||summary(teams[1][0]),leftActive,rightActive,leftActiveIndexes:[...active[0]],rightActiveIndexes:[...active[1]],items:{left:[...itemLists[0]],right:[...itemLists[1]]},usedItems:{left:[...usedItems[0]],right:[...usedItems[1]]},leftTeam:teams[0].map(summary),rightTeam:teams[1].map(summary),needsReplacement,deathEvents:state.deathEvents,forcedSwitches:state.forcedSwitches,matchStats:state.matchStats,weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,log:state.log.slice(0,2000),timeline:state.timeline,visualEvents:state.visualEvents.filter(e=>e.logIndex<2000),randomTape:tape.slice(0,cursor)};
+      deathEvents:structuredClone(state.deathEvents),forcedSwitches:structuredClone(state.forcedSwitches),itemLists:structuredClone(state.itemLists),usedItems:structuredClone(state.usedItems),activeConsumableRules:structuredClone(state.activeConsumableRules),matchStats:structuredClone(state.matchStats),randomCursor:cursor}}:{}),ok:true,...(state.story?{story:{stage:state.story.stage,wave:state.story.wave,requiredId:state.story.requiredId,lockSwitch:state.story.lockSwitch,boss:!!state.story.waves[state.story.wave].boss,bossIndex:state.story.bossIndex,bossPhase:state.story.bossPhase,finisher:!!state.story.finisher}}:{}),mode,rounds:played,winner,winnerId:winner==='left'?leftActive[0]?.id:winner==='right'?rightActive[0]?.id:null,left:leftActive[0]||summary(teams[0][0]),right:rightActive[0]||summary(teams[1][0]),leftActive,rightActive,leftActiveIndexes:[...active[0]],rightActiveIndexes:[...active[1]],items:{left:[...itemLists[0]],right:[...itemLists[1]]},usedItems:{left:[...usedItems[0]],right:[...usedItems[1]]},leftTeam:teams[0].map(summary),rightTeam:teams[1].map(summary),needsReplacement,deathEvents:state.deathEvents,forcedSwitches:state.forcedSwitches,matchStats:state.matchStats,weather:state.weather,field:state.field,scenario:state.scenario,weatherTurns:state.weatherTurns,fieldTurns:state.fieldTurns,scenarioTurns:state.scenarioTurns,log:state.log.slice(0,2000),timeline:state.timeline,visualEvents:state.visualEvents.filter(e=>e.logIndex<2000),randomTape:tape.slice(0,cursor)};
 }

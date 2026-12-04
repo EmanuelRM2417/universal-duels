@@ -20,10 +20,10 @@ assert.equal((await req('/api/beta-story/read',undefined,'')).status,404);
 assert.equal((await req('/api/beta-story/reset',{},cookie,'https://external.test')).status,403);
 assert.equal((await req('/beta-story-menu.js',undefined,'')).status,404);
 assert.equal((await req('/beta-story-menu.js')).status,200);
-let v=await api('read');assert.deepEqual(v.progression.characters,[]);assert.equal(v.progression.story.stage,1);assert.equal(v.presentation.lines[0],'Hola, maestro.');
+let v=await api('read');assert.deepEqual(v.progression.characters,[]);assert.equal(v.progression.mass,100000);assert.equal(v.progression.story.stage,1);assert.equal(v.presentation.lines[0],'Hola, maestro.');
 assert.equal((await req('/api/beta-story/choose',{phase:'god',ids:['zeus']})).status,400);
 const rewards={god:['zeus'],elemental1:['elemental-de-agua'],animal:['ajolote'],elemental3:['elemental-de-metal'],elemental4:['elemental-de-luz'],elementals5:['elemental-de-fuego','elemental-de-divinidad']};
-let forced=[],bossSeen=false,blessSeen=false,tripleEnemy=false,finishSeen=false;
+let phases=new Set(),summonsSeen=false;let forced=[],bossSeen=false,blessSeen=false,tripleEnemy=false,finishSeen=false;
 for(let stage=1;stage<=5;stage++){
  v=await api('start',{});assert.equal(v.practice.state.story.stage,stage);const first=structuredClone(v.practice);const resumed=await api('start',{});assert.deepEqual(resumed.practice,first);
  assert.equal(first.state.rightTeam[0].maxHp,stage<=2?50:stage<=4?75:100);
@@ -31,9 +31,9 @@ for(let stage=1;stage<=5;stage++){
  if(stage===3)assert.deepEqual(first.state.items.left,['manzana','escudo']);
  if(stage===5){assert.equal(first.state.rightActive.length,3);assert.equal(first.state.leftActive.length,2);assert.ok(!first.state.leftTeam.some(a=>a.id==='hades'));tripleEnemy=true;}
  for(let i=0;i<100&&v.practice.status==='playing';i++){
-  const p=v.practice,s=p.state;
-  if(s.story.boss&&!bossSeen){bossSeen=true;assert.equal(s.rightActive.filter(a=>a.hp>0).length,1);assert.equal(s.rightActive[0].maxHp,1000);assert.equal(s.leftActive.length,3);assert.equal(s.story.lockSwitch,true);assert.ok(s.leftActive.every(a=>a.stages.attack===3&&a.hp===a.maxHp));assert.equal((await req('/api/beta-story/action',{operation:'turn',round:p.round,phase:p.phase,order:{actions:[{slot:0,switch:1},{slot:1,move:'hit',target:{side:'right',slot:0}},{slot:2,move:'hit',target:{side:'right',slot:0}}]}})).status,400);}
-  if(stage===4&&s.story.wave===1&&!blessSeen){blessSeen=true;assert.equal(s.rightActive[0].maxHp,150);assert.ok(s.leftActive.some(a=>a.id==='zeus'));assert.ok(s.leftActive.every(a=>a.hp===a.maxHp&&a.stages.attack===5));}
+  const p=v.practice,s=p.state;if(s.story.boss){phases.add(s.story.bossPhase);if(s.rightTeam.filter(a=>a.id==='elemental-de-divinidad').length===3){summonsSeen=true;assert.ok(s.rightTeam.filter(a=>a.id==='elemental-de-divinidad'&&a.teamIndex!==s.story.bossIndex).every(a=>a.maxHp===200));}const boss=s.rightTeam[s.story.bossIndex];if(boss&&s.story.bossPhase>=2)assert.equal(boss.stages.speed,10);if(boss&&s.story.bossPhase===4)assert.ok(Object.values(boss.stages).every(n=>n===10));}
+  if(s.story.boss&&!bossSeen){bossSeen=true;assert.equal(s.rightActive.filter(a=>a.hp>0).length,1);assert.equal(s.rightActive[0].maxHp,1000);assert.equal(s.leftActive.length,3);assert.equal(s.story.lockSwitch,true);assert.deepEqual(s.usedItems.left,[]);assert.ok(s.leftActive.every(a=>a.stages.attack===3&&a.hp===a.maxHp));assert.equal((await req('/api/beta-story/action',{operation:'turn',round:p.round,phase:p.phase,order:{actions:[{slot:0,switch:1},{slot:1,move:'hit',target:{side:'right',slot:0}},{slot:2,move:'hit',target:{side:'right',slot:0}}]}})).status,400);}
+  if(stage===4&&s.story.wave===1&&!blessSeen){blessSeen=true;assert.equal(s.rightActive[0].maxHp,300);assert.ok(s.leftActive.some(a=>a.id==='zeus'));assert.ok(s.leftActive.every(a=>a.hp===a.maxHp&&a.stages.attack===5));}
   let action;
   if(p.phase==='replacement'){
    const avail=s.leftTeam.filter(u=>u.hp>0&&!s.leftActiveIndexes.includes(u.teamIndex));const need=s.needsReplacement.left.slice(0,avail.length);
@@ -50,18 +50,19 @@ for(let stage=1;stage<=5;stage++){
  if(stage===5){assert.equal(v.practice.state.story.finisher,true);finishSeen=true;assert.equal(v.progression.story.choices.ids.length,17);}
  while(v.progression.story.phase!=='battle'&&!v.progression.story.completed){const phase=v.progression.story.phase;v=await api('choose',{phase,ids:rewards[phase]});}
 }
-assert.deepEqual(forced,['poseidon','hades']);assert.ok(bossSeen&&blessSeen&&tripleEnemy&&finishSeen);assert.equal(v.progression.characters.length,8);assert.equal(v.progression.guide,'zeus');assert.deepEqual(v.progression.items,['manzana','escudo']);
+assert.deepEqual(forced,['poseidon','hades']);assert.ok(bossSeen&&blessSeen&&tripleEnemy&&finishSeen);assert.ok(summonsSeen);assert.ok(phases.has(4));assert.equal(v.progression.characters.length,8);assert.equal(v.progression.guide,'zeus');assert.deepEqual(v.progression.items,['manzana','escudo']);
 v=await api('acknowledge',{});assert.equal(v.acknowledged,true);assert.equal((await (await req('/api/beta-story/read',undefined,other.cookie)).json()).progression.story.stage,1);
 // Store, mission rewards, real practice result, receipts and server-only progression operations.
 const epoch=v.epoch,mass=v.progression.mass,eventId=crypto.randomUUID();
 assert.equal((await req('/api/beta-story/invoke',{kind:'items',eventId},'')).status,404);
 assert.equal((await req('/api/beta-story/internal-match',{epoch,eventId:'fake',entry:{kind:'practice'}})).status,404);
-v=await api('invoke',{kind:'items',eventId});assert.equal(v.result.id,'pistola-laser');assert.equal(v.result.cost,0);assert.equal(v.progression.mass,mass+10);
+v=await api('invoke',{kind:'items',eventId});assert.equal(v.result.id,'pistola-laser');assert.equal(v.result.cost,0);assert.equal(v.progression.mass,mass);
 const repeated=await api('invoke',{kind:'items',eventId});assert.deepEqual(repeated.result,v.result);assert.equal(repeated.progression.mass,v.progression.mass);
-const quick={name:'Rápido',format:'quick',ids:v.progression.characters.slice(0,5),items:v.progression.items.slice(0,2)};
+const quick={name:'Rápido',format:'quick',ids:v.progression.characters.slice(0,4),items:v.progression.items.slice(0,3)};
 const normal={name:'Normal',format:'normal',ids:v.progression.characters,items:v.progression.items};
 assert.equal((await req('/api/beta-story/save-teams',{teams:[{...quick,ids:['hades',...quick.ids.slice(1)]}]})).status,400);
 v=await api('save-teams',{teams:[quick,normal]});assert.equal(v.teams.length,2);assert.equal(v.progression.missions.special.find(m=>m.id==='team').completed,true);
+assert.equal((await req('/api/beta-story/claim',{period:'daily',id:'played'})).status,400);assert.equal((await req('/api/beta-story/claim',{period:'special',id:'team'},'')).status,404);const oldMass=v.progression.mass;v=await api('claim',{period:'special',id:'team'});assert.equal(v.progression.mass,oldMass+10);v=await api('claim',{period:'special',id:'team'});assert.equal(v.progression.mass,oldMass+10);
 const beforePractice=v.progression.mass;
 const init=await req('/api/practice',{format:'quick',mode:'singles',difficulty:'easy',leftTeam:quick.ids,leftItems:quick.items,rightTeam:['elemental-de-rayo'],rightItems:[]});
 const started=await init.json();assert.equal(init.status,200,JSON.stringify(started));let practice=started.practice;const url='/api/practice/'+started.token;

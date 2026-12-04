@@ -87,7 +87,7 @@ export default{async fetch(request,env){const url=new URL(request.url);if(reques
     if(!devSession)return json({error:'No disponible.'},404);
     if(!['GET','POST'].includes(request.method)||request.method==='POST'&&request.headers.get('Origin')!==url.origin)return json({error:'Solicitud no autorizada.'},403);
     const path=url.pathname.slice('/api'.length);
-    if(!['/beta-story/read','/beta-story/start','/beta-story/action','/beta-story/choose','/beta-story/reset','/beta-story/acknowledge','/beta-story/invoke','/beta-story/save-teams'].includes(path))return json({error:'No disponible.'},404);
+    if(!['/beta-story/read','/beta-story/start','/beta-story/action','/beta-story/choose','/beta-story/reset','/beta-story/acknowledge','/beta-story/invoke','/beta-story/save-teams','/beta-story/claim'].includes(path))return json({error:'No disponible.'},404);
     const stub=env.ROOMS.get(env.ROOMS.idFromName('beta-preview-session:'+devSession));
     return stub.fetch(new Request('https://room.internal'+path,request));
   }
@@ -218,6 +218,7 @@ export default{async fetch(request,env){const url=new URL(request.url);if(reques
       if(!await allowCreation(request,env,'practice'))return json({error:'Demasiadas solicitudes en poco tiempo. Probá más tarde.'},429);
       const input=await readLimitedJson(request,4096),snap=await snapshot(env);
       const format=devSession&&input.format==='quick'?'quick':'normal';
+      if(format==='quick'&&(!Array.isArray(input.rightTeam)||input.rightTeam.length>4))throw Error('La partida rápida admite hasta 4 rivales.');
       let previewEpoch=null;
       if(devSession){if(request.headers.get('Origin')!==url.origin)return json({error:'Solicitud no autorizada.'},403);const prepared=await previewProgressRequest(env,devSession,'internal-prepare',{team:{ids:input.leftTeam,items:input.leftItems},format});previewEpoch=prepared.epoch;}
 
@@ -306,7 +307,7 @@ export class Room{
             return json({ok:true,practice:publicPractice(existing),resumed:true});
           const body=await readLimitedJson(request,4096),snap=await this.getSnapshot(body.revision);
           // Assign consumables on the authoritative server for the ordinary practice UI.
-          const botItems=body.preview===true&&body.botItems===true?Object.keys(snap.catalog.items||{}).map(id=>({id,key:crypto.getRandomValues(new Uint32Array(1))[0]})).sort((a,b)=>a.key-b.key).slice(0,body.format==='quick'?2:3).map(x=>x.id):body.rightItems||[];
+          const botItems=body.preview===true&&body.botItems===true?Object.keys(snap.catalog.items||{}).map(id=>({id,key:crypto.getRandomValues(new Uint32Array(1))[0]})).sort((a,b)=>a.key-b.key).slice(0,body.format==='quick'?3:3).map(x=>x.id):body.rightItems||[];
           const practice=(body.preview===true?createPractice:alphaCreatePractice)({catalog:snap.catalog,chart:snap.chart,revision:snap.revision,mode:body.mode,difficulty:body.difficulty,leftTeam:body.leftTeam,rightTeam:body.rightTeam,leftItems:body.leftItems||[],rightItems:botItems});
           practice.preview=body.preview===true;practice.previewSession=practice.preview?body.previewSession:null;practice.previewEpoch=practice.preview?body.previewEpoch:null;practice.format=body.format==='quick'?'quick':'normal';practice.accountId=body.accountId||null;practice.matchKey=crypto.randomUUID();practice.monitorToken=body.token||null;
           await this.storage.put('practice',practice);await this.storage.setAlarm(practice.expiresAt);

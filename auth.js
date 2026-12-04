@@ -108,7 +108,7 @@ export function normalizeTeams(input){
   if(!name||name.length>36||/[<>\x00-\x1f]/.test(name)||used.has(name.toLowerCase()))throw Error('Nombre de equipo inválido o repetido.');
   used.add(name.toLowerCase());
   const format=item?.format??'normal';if(!['normal','quick'].includes(format))throw Error('Formato de equipo inválido.');
-  const characterLimit=format==='quick'?5:8,itemLimit=format==='quick'?2:3;
+  const characterLimit=format==='quick'?4:8,itemLimit=format==='quick'?3:3;
   const ids=item?.ids;
   if(!Array.isArray(ids)||ids.length>characterLimit||ids.some(id=>id!==null&&(typeof id!=='string'||!/^[-a-z0-9]{1,70}$/.test(id))))throw Error('Personajes del equipo inválidos.');
   const realIds=ids.filter(Boolean);

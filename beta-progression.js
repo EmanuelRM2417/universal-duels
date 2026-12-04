@@ -7,7 +7,7 @@ const unique=xs=>[...new Set(xs)];
 const element=x=>'elemental-de-'+x;
 export const GODS=Object.freeze(['hades','zeus','poseidon']);
 export const ELEMENTALS=Object.freeze(['agua','fuego','rayo','roca','planta','viento','hielo','dragon','mente','metal','guerra','encanto','veneno','espectro','luz','oscuridad','valor','agilidad','tecnologia','divinidad'].map(element));
-export const TEAM_FORMATS=Object.freeze({quick:Object.freeze({characters:5,items:2,limit:3,mass:5}),normal:Object.freeze({characters:8,items:3,limit:5,mass:10})});
+export const TEAM_FORMATS=Object.freeze({quick:Object.freeze({characters:4,items:3,limit:3,mass:5}),normal:Object.freeze({characters:8,items:3,limit:5,mass:10})});
 export const INVOCATION_COSTS=Object.freeze({characters:50,items:150});
 export const STARTER_ITEMS=Object.freeze(['manzana','escudo']);
 export const STARTER_FREE_ITEM='pistola-laser';
@@ -16,7 +16,7 @@ export const STORY=Object.freeze([
  {stage:1,mode:'singles',team:['zeus','poseidon','hades'],items:[],waves:[{ids:e(['agua','fuego','rayo']),hp:.5,damage:.5}],forcedSwitches:[{after:'elemental-de-agua',to:'poseidon'},{after:'elemental-de-fuego',to:'hades'}],lessons:['ataques','escenarios']},
  {stage:2,mode:'singles',temporary:['ajolote','marmota'],items:[],waves:[{ids:e(['roca','planta','viento','hielo']),hp:.5,damage:.5}],lessons:['estados','estadisticas','afinidades']},
  {stage:3,mode:'singles',items:STARTER_ITEMS,waves:[{ids:e(['dragon','mente','metal','guerra']),hp:.75,damage:.75}],lessons:['consumibles']},
- {stage:4,mode:'doubles',items:STARTER_ITEMS,waves:[{ids:e(['encanto','veneno','espectro']),hp:.75,damage:.75},{ids:e(['luz','oscuridad']),hp:1.5,damage:1.25,blessing:{heal:true,stages:5,forceGuide:true}}],lessons:['doubles']},
+ {stage:4,mode:'doubles',items:STARTER_ITEMS,waves:[{ids:e(['encanto','veneno','espectro']),hp:.75,damage:.75},{ids:e(['luz','oscuridad']),hp:3,damage:1.25,blessing:{heal:true,stages:5,forceGuide:true}}],lessons:['doubles']},
  {stage:5,mode:'doubles',items:STARTER_ITEMS,waves:[{ids:e(['valor','agilidad','tecnologia']),activeCount:3,hp:1,damage:1},{ids:e(['divinidad']),activeCount:1,hp:10,damage:1.5,boss:true,blessing:{heal:true,reviveGuide:true,stages:3,gods:GODS,activeCount:3,lockVoluntarySwitch:true}}],lessons:['boss']}
 ].map(Object.freeze));
 export const STORY_INTRO=Object.freeze(['Hola, maestro.','Ocupamos tu ayuda. Unas fuerzas extrañas están atacando nuestro mundo y este ha empezado a colapsar. Mis hermanos y yo te ayudaremos, ¡Vamos!']);
@@ -24,8 +24,8 @@ const M=(id,label,target,reward)=>Object.freeze({id,label,target,reward});
 export const MISSIONS=Object.freeze({
  daily:Object.freeze([M('played','Jugá 3 partidas',3,5)]),
  weekly:Object.freeze([M('wins','Ganá 5 partidas',5,10),M('damage','Infligí 10 000 de daño',10000,10),M('itemsUsed','Usá 20 consumibles',20,10)]),
- monthly:Object.freeze([M('wins','Ganá 25 partidas',25,15),M('damage','Infligí 200 000 de daño',200000,15),M('characters','Desbloqueá 3 personajes',3,15),M('itemsUsed','Usá 100 consumibles',100,15),M('defeated','Derrotá 500 personajes rivales',500,15)]),
- special:Object.freeze([M('formats','Jugá las cuatro combinaciones de partidas casuales',4,10),M('private','Jugá una partida privada con un amigo',1,10),M('team','Creá un equipo',1,10),M('invokeCharacter','Invocá un personaje',1,10),M('invokeItem','Invocá un consumible',1,10)])
+ monthly:Object.freeze([M('wins','Ganá 25 partidas',25,15),M('damage','Infligí 200 000 de daño',200000,15),M('characters','Invocá 3 veces',3,15),M('itemsUsed','Usá 100 consumibles',100,15),M('defeated','Derrotá 500 personajes rivales',500,15)]),
+ special:Object.freeze([M('formats','Juega una partida en singles y otra en doubles',2,10),M('private','Jugá una partida privada con un amigo',1,10),M('team','Creá un equipo',1,10),M('invokeCharacter','Invocá un personaje',1,10),M('invokeItem','Invocá un consumible',1,10),M('newcomer','Completa 5 misiones de nuevo ingreso',5,0)])
 });
 export function periodKeys(now=Date.now()){
  if(!Number.isFinite(now))throw Error('Fecha inválida.');
@@ -42,19 +42,26 @@ function rollover(s,now){const keys=periodKeys(now);for(const k of ['daily','wee
 function plus(bucket,id,amount){bucket.counts[id]=Math.min(Number.MAX_SAFE_INTEGER,int(bucket.counts[id])+int(amount));}
 function addMass(s,amount){const result=s.mass+amount;if(!Number.isSafeInteger(result)||result<0)throw Error('Saldo inválido.');s.mass=result;}
 function award(s){
- for(const [period,defs] of Object.entries(MISSIONS)){
-  const bucket=s.missions[period];
-  for(const m of defs)if(int(bucket.counts[m.id])>=m.target&&!bucket.awarded.includes(m.id)){bucket.awarded.push(m.id);addMass(s,m.reward);}
- }
- const special=s.missions.special;
- if(!special.bonus&&MISSIONS.special.every(m=>special.awarded.includes(m.id))){special.bonus=true;s.free.characters++;s.free.items++;}
+ const special=s.missions.special;special.formats=[...new Set((special.formats||[]).map(k=>k.split(':').pop()).filter(k=>['singles','doubles'].includes(k)))];special.counts.formats=special.formats.length;
+ special.counts.newcomer=MISSIONS.special.filter(m=>m.id!=='newcomer'&&int(special.counts[m.id])>=m.target).length;
+ // Preserve rewards paid by previous preview versions.
+ if(special.bonus&&!special.awarded.includes('newcomer'))special.awarded.push('newcomer');
+}
+export function claimMission(state,period,id,now=Date.now()){
+ const s=structuredClone(state);rollover(s,now);award(s);
+ const m=MISSIONS[period]?.find(x=>x.id===id),b=s.missions[period];
+ if(!m||!b||int(b.counts[id])<m.target)throw Error('Misión no completada.');
+ if(b.awarded.includes(id))return s;
+ b.awarded.push(id);addMass(s,m.reward);
+ if(id==='newcomer'&&period==='special'){s.free.characters++;s.free.items++;b.bonus=true;}
+ return s;
 }
 export function missionView(state,now=Date.now()){
- const s=structuredClone(state);rollover(s,now);
- return Object.fromEntries(Object.entries(MISSIONS).map(([k,defs])=>[k,defs.map(m=>({...m,count:Math.min(m.target,int(s.missions[k].counts[m.id])),completed:s.missions[k].awarded.includes(m.id)}))]));
+ const s=structuredClone(state);rollover(s,now);award(s);
+ return Object.fromEntries(Object.entries(MISSIONS).map(([k,defs])=>[k,defs.map(m=>({...m,count:Math.min(m.target,int(s.missions[k].counts[m.id])),completed:int(s.missions[k].counts[m.id])>=m.target,claimed:s.missions[k].awarded.includes(m.id)}))]));
 }
 function grant(s,kind,ids,now){
- for(const id of ids){if(typeof id!=='string'||!idRe.test(id))throw Error('Identificador inválido.');if(s[kind].includes(id))throw Error('Ya desbloqueado: '+id);s[kind].push(id);if(kind==='characters'){rollover(s,now);plus(s.missions.monthly,'characters',1);}}
+ for(const id of ids){if(typeof id!=='string'||!idRe.test(id))throw Error('Identificador inválido.');if(s[kind].includes(id))throw Error('Ya desbloqueado: '+id);s[kind].push(id);}
 }
 export function storyBattle(state){
  if(state.story.completed||state.story.phase!=='battle')throw Error('No hay combate de introducción pendiente.');
@@ -96,7 +103,7 @@ export function recordProgressMatch(state,entry,now=Date.now()){
  const {daily,weekly,monthly,special}=s.missions;
  plus(daily,'played',1);for(const b of [weekly,monthly]){plus(b,'wins',entry.outcome==='win'?1:0);plus(b,'damage',int(entry.damage));plus(b,'itemsUsed',int(entry.itemsUsed));}
  plus(monthly,'defeated',int(entry.defeated));
- if(entry.kind==='casual'){const key=entry.format+':'+entry.mode;if(!special.formats.includes(key))special.formats.push(key);special.counts.formats=special.formats.length;}
+ if(entry.kind==='casual'||entry.kind==='practice'){special.formats=[...new Set(special.formats.map(k=>k.split(':').pop()))];const key=entry.mode;if(!special.formats.includes(key))special.formats.push(key);special.counts.formats=special.formats.length;}
  if(entry.kind==='private'&&entry.humanOpponent===true)plus(special,'private',1);
  award(s);return s;
 }
@@ -125,5 +132,5 @@ export function invoke(state,kind,catalog,random,now=Date.now()){
   if(s.free[kind]>0)s.free[kind]--;else{cost=INVOCATION_COSTS[kind];if(s.mass<cost)throw Error('Masa cósmica insuficiente.');addMass(s,-cost);}
   const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw Error('Aleatoriedad inválida.');id=pool[Math.floor(r*pool.length)];
  }
- grant(s,kind,[id],now);plus(s.missions.special,kind==='characters'?'invokeCharacter':'invokeItem',1);award(s);return {state:s,id,cost};
+ grant(s,kind,[id],now);plus(s.missions.monthly,'characters',1);plus(s.missions.special,kind==='characters'?'invokeCharacter':'invokeItem',1);award(s);return {state:s,id,cost};
 }

@@ -76,7 +76,9 @@
       } else {
         // Scenery layers are also retained unless their image / CSS changes.
         const existing = [...stage.children].find(el => !retained.has(el) && el.outerHTML === incoming.outerHTML);
-        if (existing) target = existing;
+        const bossBar=incoming.classList.contains('ud-boss-header')?stage.querySelector('.ud-boss-header'):null;
+        if(bossBar){bossBar.dataset.phase=incoming.dataset.phase;bossBar.querySelector('.ud-boss-track i').style.width=incoming.querySelector('.ud-boss-track i').style.width;bossBar.querySelector('.ud-boss-track').setAttribute('aria-valuenow',incoming.querySelector('.ud-boss-track').getAttribute('aria-valuenow'));bossBar.querySelector('span').textContent=incoming.querySelector('span').textContent;target=bossBar;}
+        else if (existing) target = existing;
       }
       retained.add(target);
       if (target === cursor) cursor = cursor.nextElementSibling;

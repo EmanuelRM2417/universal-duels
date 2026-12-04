@@ -1,6 +1,6 @@
 /* Preview-only narrative, one authoritative Durable Object per developer session.
  * The browser never supplies a team, victory, reward balance or enemy modifier. */
-import {newProgression,storyBattle,storyVictory,chooseStoryReward,STORY_INTRO,GODS,ELEMENTALS,STARTER_ITEMS,STARTER_FREE_ITEM,invoke,recordProgressMatch,recordTeamCreated,validateProgressTeam,setLastTeam} from './beta-progression.js';
+import {newProgression,storyBattle,storyVictory,chooseStoryReward,STORY_INTRO,GODS,ELEMENTALS,STARTER_ITEMS,STARTER_FREE_ITEM,invoke,recordProgressMatch,recordTeamCreated,validateProgressTeam,setLastTeam,claimMission} from './beta-progression.js';
 import {publicProgression} from './beta-progression-store.js';
 import {createPractice,advancePractice,publicPractice} from './practice-session.js';
 const KEY='beta-story-preview-v1';
@@ -16,13 +16,17 @@ export function storyPresentation(state){
  const lines={god:[{speaker:'hades',text:'Está claro que fui el mejor.'},{speaker:'poseidon',text:'Sin mi poder no lo habríamos conseguido.'},{speaker:'zeus',text:'¡Que el maestro decida quién fue el mejor! Elegí a uno de nosotros para tu equipo.'}],elemental1:['Aún quedan fuerzas elementales. Al derrotarlas obtuvimos la fuerza suficiente para atrapar a una. Elegí un elemental.'],animal:['Me gustaron los dos animalitos que nos acompañaron, pero solo podemos quedarnos con uno.'],elemental3:['Encontré una forma de atrapar estas fuerzas. Quedate con la manzana y el escudo, y elegí uno de los elementales que derrotamos.'],elemental4:['Fue una batalla dura, pero el poder del Olimpo nos ayudó. Puedo capturar a uno de estos dos elementales, pero no a los dos.'],elementals5:['Ese elemental era de tipo Divinidad porque había derrotado a muchos dioses. Al vencerlo, he reunido poder suficiente para entregarte dos elementales más.','Todos tienen la misma fuerza: provienen de la misma energía cósmica. Solo cambia su tipo. Elegí dos.'],complete:['Ya tenés ocho personajes. Usá el Constructor de equipos para guardarlos o elegí un equipo antes de combatir.','Podés jugar partidas rápidas o normales en Singles o Doubles.','La masa cósmica es la fuente de nuestras invocaciones: ganás 5 en una partida rápida y 10 en una normal. Invocar un personaje cuesta 50; un consumible, 150. Tu primera invocación de consumible es gratis.','Completá misiones diarias, semanales, mensuales y especiales para conseguir más masa cósmica.']};
  return {speaker,lines:lines[state.story.phase]||[],action:state.story.completed?'Continuar':'Confirmar'};
 }
-const fresh=()=>({progress:newProgression(),practice:null,acknowledged:false,epoch:crypto.randomUUID(),receipts:{},teams:[]});
+const fresh=()=>({progress:{...newProgression(),mass:100000},practice:null,acknowledged:false,epoch:crypto.randomUUID(),previewGrantV2:true,receipts:{},teams:[]});
 const view=(record)=>({progression:publicProgression(record.progress),presentation:storyPresentation(record.progress),practice:record.practice?publicPractice(record.practice):null,acknowledged:!!record.acknowledged,epoch:record.epoch,teams:record.teams||[]});
 export async function handleStoryDO(room,request,readLimitedJson){
  try{
   let record=await room.storage.get(KEY)||fresh();
   if(!record.epoch){record.epoch=crypto.randomUUID();record.receipts={};record.teams=[];}
   record.receipts ||= {};record.teams ||= [];
+  if(!record.previewGrantV2){record.progress.mass=Math.max(100000,record.progress.mass);const monthly=record.progress.missions?.monthly;if(monthly&&!monthly.awarded.includes('characters'))monthly.counts.characters=0;record.previewGrantV2=true;}
+  const migrate=t=>t?.format==='quick'?{...t,ids:t.ids.slice(0,4),items:[...t.items.slice(0,3),...Array(Math.max(0,3-t.items.length)).fill(null)]}:t;
+  record.teams=record.teams.map(migrate);if(record.progress.lastTeams?.quick){const t=migrate(record.progress.lastTeams.quick);record.progress.lastTeams.quick=t.items.every(Boolean)?t:null;}
+
   const path=new URL(request.url).pathname;
   if(request.method==='GET'&&path==='/beta-story/read'){await room.storage.put(KEY,record);return json({ok:true,...view(record)});}
   if(request.method!=='POST')return json({error:'Método inválido.'},405);
@@ -35,6 +39,8 @@ export async function handleStoryDO(room,request,readLimitedJson){
    const key='invoke:'+body.eventId,existing=record.receipts[key];
    if(existing){if(existing.kind!==body.kind)throw Error('Operación ya utilizada.');result=existing;}
    else{const snap=await room.getSnapshot();const r=invoke(record.progress,body.kind,snap.catalog,()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);record.progress=r.state;result={id:r.id,kind:body.kind,cost:r.cost};record.receipts[key]=result;}
+  }else if(path==='/beta-story/claim'){
+   if(!record.progress.story.completed||!record.acknowledged)throw Error('Terminá la introducción.');record.progress=claimMission(record.progress,body.period,body.id);
   }else if(path==='/beta-story/save-teams'){
    if(!record.progress.story.completed||!record.acknowledged)throw Error('Terminá la introducción.');
    if(!Array.isArray(body.teams)||body.teams.length>8)throw Error('Lista de equipos inválida.');

@@ -6,7 +6,7 @@ assert.match(home,/#udEmbeddedOverlay\{inset:0!important;border:0!important;bord
 assert.match(home,/#udEmbeddedOverlay \.ud-embedded-header\{display:none!important/,'se elimina encabezado superpuesto');
 assert.match(home,/frame\.src=kind==='tutorial'\?'\/practice\.html\?guided=1'/,'pantallas internas conservan URL Main');
 assert.match(home,/id="udAccountEditNick" hidden>Perfil</,'Perfil reemplaza el nombre anterior del botón');
-assert.match(practice,/id="udPracticeReturnHome"[^>]+>Volver al menú principal/,'lobby botón real');
+assert.match(practice,/id="udPracticeReturnHome"[^>]+>←/,'lobby botón real');
 assert.match(practice,/udPracticeHomeNav\.hidden=!\$\('battleView'\)\.classList\.contains\('hidden'\)/,'botón oculto en batalla');
 assert.match(practice,/udPracticeViewObserver\.observe\(\$\('battleView'\)/,'observa cambios de etapa sin URL');
 assert.match(practice,/window\.parent\.postMessage\(\{type:'ud-close-embedded'\}/,'volver al menú sin recargar el juego');

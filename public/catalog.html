@@ -34,7 +34,7 @@
 .catalog-picker-action{width:100%;margin-top:17px;padding:13px;background:#5d5199;border-color:#a49be7;font-size:15px}
 body.catalog-picker .catalog-tabs{display:none}body.catalog-picker .ud-menu-return{display:none}
 @media(max-width:600px){.catalog-type-menu{grid-template-columns:repeat(5,37px)}.catalog-type-menu button{width:37px;height:37px}.catalog-filter-row select{max-width:150px}.wrap{padding:12px}}
-</style><link rel="stylesheet" href="/battle-visuals.css"><link rel="stylesheet" href="/ud-pixel-ui.css"><link rel="stylesheet" href="/ud-mobile-responsive.css"></head><body><div class="wrap"><div class="row brand-row"><div class="brand"><img class="brand-logo" src="/assets/universal-duels-logo.webp" alt="Universal Duels"><div class="brand-text"><h1>Catálogo de Universal Duels</h1></div></div><button type="button" class="ud-menu-return" onclick="if(window.parent!==window){window.parent.postMessage({type:'ud-close-embedded'},location.origin)}else{location.assign('/')}">Volver al menú principal</button></div>
+</style><link rel="stylesheet" href="/battle-visuals.css"><link rel="stylesheet" href="/ud-pixel-ui.css"><link rel="stylesheet" href="/ud-mobile-responsive.css"><link rel="stylesheet" href="/ud-compact-v2.css"></head><body><div class="wrap"><div class="row brand-row"><div class="brand"><img class="brand-logo" src="/assets/universal-duels-logo.webp" alt="Universal Duels"><div class="brand-text"><h1>Catálogo de Universal Duels</h1></div></div><button type="button" class="ud-menu-return" onclick="if(window.parent!==window){window.parent.postMessage({type:'ud-close-embedded'},location.origin)}else{location.assign('/')}" aria-label="Volver al menú principal">←</button></div>
 <nav class="catalog-tabs" aria-label="Secciones del catálogo" role="tablist"><button type="button" class="catalog-tab" data-category="entities" role="tab" aria-selected="true">Personajes</button><button type="button" class="catalog-tab" data-category="items" role="tab" aria-selected="false">Consumibles</button></nav>
 <section id="browse" class="panel">
 <div class="catalog-toolbar">
@@ -45,7 +45,7 @@ body.catalog-picker .catalog-tabs{display:none}body.catalog-picker .ud-menu-retu
     <div class="catalog-type-filter"><button id="typeToggle" type="button" aria-label="Filtrar por tipo" aria-expanded="false" title="Filtrar por tipo"><span class="catalog-type-empty" aria-hidden="true"></span></button><div id="typeMenu" class="catalog-type-menu" hidden role="group" aria-label="Elegir tipo"></div></div>
   </div>
 </div><p id="count" class="muted"></p><div id="cards" class="cards"></div></section>
-<section id="details" class="panel details" hidden><div class="row"><button id="back">← Volver</button></div><div id="detail"></div></section>
+<section id="details" class="panel details" hidden><div class="row"><button id="back" aria-label="Volver">←</button></div><div id="detail"></div></section>
 <p id="notice" class="muted" role="status"></p></div>
 <script src="/sprite-renderer.js"></script><script src="/type-icon-cleanup.js"></script><script type="module">
 const $=id=>document.getElementById(id);

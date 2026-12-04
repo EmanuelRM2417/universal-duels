@@ -1,4 +1,4 @@
-const IDS=['casual','practice','private','quick','normal','singles','doubles','portal'];
+const IDS=['casual','practice','private','quick','normal','singles','doubles','portal','mass'];
 const KEY='public-v1:beta-assets';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const safe=(id,x)=>IDS.includes(id)&&x&&typeof x.key==='string'&&new RegExp('^beta-assets/'+id+'-[0-9a-f-]{36}\\.(png|gif)$').test(x.key)&&['image/png','image/gif'].includes(x.mime)&&x.key.endsWith(x.mime==='image/gif'?'.gif':'.png')&&(id!=='portal'||x.mime==='image/gif');

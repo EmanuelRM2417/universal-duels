@@ -5,7 +5,7 @@
  play.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!opening;play.setAttribute('aria-expanded',String(opening));if(opening){if(window.udLimitedAccess)document.getElementById('udLimitedPractice')?.focus();else document.getElementById('name')?.focus();}});
  const choices=document.getElementById('udLimitedModeChoices'),roomFields=document.getElementById('udPrivateRoomFields'),heading=document.getElementById('udModeHeading');
  window.udEnableLimitedModes=()=>{
-   play.textContent='Modos de juego';heading.textContent='Modos de juego';choices.hidden=false;roomFields.hidden=true;
+   play.textContent='Jugar';heading.textContent='Modos de juego';choices.hidden=false;roomFields.hidden=true;
    document.getElementById('udHomePractice').hidden=true;document.getElementById('udLimitedNotice').hidden=false;
  };
  document.getElementById('udLimitedPractice')?.addEventListener('click',()=>window.udOpenEmbed?.('practice'));
