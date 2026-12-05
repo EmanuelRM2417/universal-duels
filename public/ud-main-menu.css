@@ -58,3 +58,6 @@ body:has(#home:not(.hidden)) #home.ud-home-stage{height:100dvh;min-height:0!impo
 #home #udLimitedNotice{max-width:390px;margin:0;padding:10px 12px;background:#151d31e8;border:2px solid #566681;color:#f7f5e9;font-size:13px;line-height:1.4}
 
 #home .ud-beta-mode-icon{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:10px}
+
+/* Hide profile outside home, including overlays. */
+body:has(#home.hidden) #udProfileOpen,body:has(#teamBuilder:not(.hidden):not([hidden])) #udProfileOpen,body:has(#udPlayPanel:not([hidden])) #udProfileOpen,body:has(#udStatsPanel:not([hidden])) #udProfileOpen,body:has(#udEmbeddedOverlay:not([hidden])) #udProfileOpen,body:has(#udHomeCharacterOverlay:not([hidden])) #udProfileOpen,body:has(#udBetaEconomy[open]) #udProfileOpen{display:none!important}

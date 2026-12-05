@@ -6,10 +6,7 @@ import {hitChance,criticalChance} from './stat-math.js';
 
 const bounded=(n,min,max)=>Math.max(min,Math.min(max,Number(n)||0));
 const finite=(n,fallback=0)=>Number.isFinite(Number(n))?Number(n):fallback;
-const effectiveness=(chart,moveType,targetTypes=[])=>targetTypes.reduce((sum,type)=>{
-  const entry=chart?.[moveType]?.[type];
-  return sum+(entry==='eficaz'?0.2:entry==='ineficaz'?-0.2:entry==='inmune'?-1:0);
-},0);
+const effectiveness=(chart,moveType,targetTypes=[])=>{if(moveType==='neutral')return 0;let n=0;for(const t of targetTypes){const v=chart?.[moveType]?.[t];if(v==='inmune')return -1;if(v==='eficaz')n++;else if(v==='ineficaz')n--;}return n*(n>0?.3:.2);};
 const stat=(unit,key)=>Math.max(1,finite(unit?.currentStats?.[key]??unit?.baseStats?.[key]??100,100));
 function estimatedDamage(unit,target,move,chart){
   const d=move.definition||{};

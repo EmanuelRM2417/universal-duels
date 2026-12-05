@@ -593,7 +593,7 @@ function receivedDamageFactor(defender,attack,state){
   }
   return Math.max(0,Math.min(25,factor));
 }
-function relationBonus(moveType,defender,state){if(moveType==='neutral')return{bonus:0,immune:false};let bonus=0,immune=false;for(const t of defender.types){const rel=state.chart?.[moveType]?.[t]||'neutral';if(rel==='inmune')immune=true;else if(rel==='eficaz')bonus+=.3;else if(rel==='ineficaz')bonus-=.2;}return{bonus,immune};}
+function relationBonus(moveType,defender,state){if(moveType==='neutral')return{bonus:0,immune:false};let n=0,immune=false;for(const t of defender.types){const rel=state.chart?.[moveType]?.[t]||'neutral';if(rel==='inmune')immune=true;else if(rel==='eficaz')n++;else if(rel==='ineficaz')n--;}return{bonus:n===0?0:n*(n>0?.3:.2),immune};}
 function resolvePosition(state,ref){if(!ref||!['left','right'].includes(ref.side)||!Number.isInteger(Number(ref.slot)))return null;const s=sideIndex(ref.side),slot=Number(ref.slot),idx=state.active[s]?.[slot];return idx===undefined?null:state.teams[s][idx]||null;}
 function moveTargets(user,move,orderTarget,state){
   const kind=normalizeMoveTarget(move.definition),own=actorSide(user),partner=partnerOf(state,user),enemy=activeActors(state,1-own);

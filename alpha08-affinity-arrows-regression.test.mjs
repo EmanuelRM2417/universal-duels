@@ -14,7 +14,7 @@ for(const page of ['index.html','practice.html']){
   for(const [types,expected,style] of [
     [['a'],'↑','a20'],[['a','b'],'↑↑','a40'],[['a','b','c'],'↑↑↑','a60'],
     [['d'],'↓','a20'],[['d','e'],'↓↓','a40'],[['d','e','f'],'↓↓↓','a60'],
-    [['a','d'],'↑','a20'],[['a','b','d'],'↑','a20'],
+    [['a','d'],'',''],[['a','b','d'],'↑','a20'],
   ]){
     const actual=vm.runInNewContext(`affinity('fuego',{types:${JSON.stringify(types)}})`,ctx);
     assert.equal(actual.text,expected,`${page}: ${types.join(',')} debe ser ${expected}`);
