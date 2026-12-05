@@ -28,7 +28,7 @@
   }catch(e){setStatus(e.message);}finally{loading=false;}
  }
  file.addEventListener('change',()=>{byId('udSceneFileName').textContent=file.files?.[0]?.name||'';});
- upload.onclick=async()=>{const f=file.files?.[0],n=name.value.trim();if(!f||!n){setStatus('Elegí un PNG y escribí su nombre.');return;}if(f.type!=='image/png'||f.size>20*1024*1024){setStatus('Se requiere un PNG de hasta 20 MB.');return;}
+ upload.onclick=async()=>{const f=file.files?.[0],n=name.value.trim();if(!f||!n){setStatus('Elige un PNG y escribe su nombre.');return;}if(f.type!=='image/png'||f.size>20*1024*1024){setStatus('Se requiere un PNG de hasta 20 MB.');return;}
    upload.disabled=true;setStatus('Guardando imagen…');try{
      if(typeof createImageBitmap==='function'){const bitmap=await createImageBitmap(f);const width=bitmap.width,height=bitmap.height;bitmap.close();if(width<640||height<360||width>4096||height>3072||width/height<1.30||width/height>2.40)throw Error('PNG horizontal entre 640×360 y 4096×3072.');}
      await jsonRequest(api+'?name='+encodeURIComponent(n),{method:'POST',headers:{'Content-Type':'image/png'},body:f});file.value='';byId('udSceneFileName').textContent='';name.value='';setStatus('Imagen guardada. Activala y aplicá los cambios.');await load();}catch(e){setStatus(e.message);}finally{upload.disabled=false;}

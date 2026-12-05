@@ -11,7 +11,7 @@ vm.runInNewContext(declaration,ctx);
 for(const [types,expected] of [
   [['a'],'↑'],[['a','b'],'↑↑'],[['a','b','c'],'↑↑↑'],
   [['d'],'↓'],[['d','e'],'↓↓'],[['d','e','f'],'↓↓↓'],
-  [['a','d'],'↑'],[['a','b','d'],'↑'],
+  [['a','d'],''],[['a','b','d'],'↑'],
 ]){
   const actual=vm.runInNewContext(`affinity('fuego',{types:${JSON.stringify(types)}})`,ctx);
   assert.equal(actual.text,expected,`Laboratorio: ${types.join(',')}`);

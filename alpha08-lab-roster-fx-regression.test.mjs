@@ -11,7 +11,7 @@ assert.match(html,/UDBattleVisuals\.travel\(actor,targets,null,speedFactor\(\),t
 assert.match(html,/UDBattleVisuals\.circles\(actor,speedFactor\(\)\*\.53\)/,'ataque especial inicia círculo atacante');
 assert.match(html,/UDBattleVisuals\.recoil\(\{side:damaged\.side,slot:damaged\.activeSlot\},speedFactor\(\)\)/,'solo el defensor acertado recibe retroceso');
 assert.match(html,/UDBattleVisuals\.dodge\(\{side:dodged\.side,slot:dodged\.activeSlot\},speedFactor\(\)\)/,'solo el defensor que esquiva se desplaza lateralmente');
-assert.ok(html.includes('n+=30')&&html.includes('n-=20'));
+assert.ok(html.includes("if(r==='eficaz')n++")&&html.includes("if(r==='ineficaz')n--"));
 assert.ok(!html.includes('Solo representa tipos; ignora todos los demás modificadores.'));
 assert.match(css,/repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(css,/\.lab-type-mark img/);
